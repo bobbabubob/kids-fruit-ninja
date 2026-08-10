@@ -5,147 +5,209 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-  <title>Kids Game Hub 🎮</title>
+  <title>Kids Play Hub 🎮</title>
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap');
+
     *{margin:0;padding:0;box-sizing:border-box}
+
     html,body{
-      min-height:100%;width:100%;
-      background:#0d0020;
-      font-family:'Arial Rounded MT Bold',Arial,sans-serif;
-      overflow-x:hidden;
-      padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      width:100%;height:100%;overflow:hidden;
+      font-family:'Fredoka One',Arial,sans-serif;
+      background:#0a0018;
+      padding:env(safe-area-inset-top) env(safe-area-inset-right)
+              env(safe-area-inset-bottom) env(safe-area-inset-left);
     }
 
-    /* animated star background */
-    body::before{
-      content:'';position:fixed;inset:0;
-      background:
-        radial-gradient(ellipse at 20% 50%,rgba(120,40,200,0.15) 0%,transparent 60%),
-        radial-gradient(ellipse at 80% 20%,rgba(255,80,0,0.12) 0%,transparent 60%);
-      pointer-events:none;
+    /* ── Starfield ── */
+    #stars{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+    .star{
+      position:absolute;border-radius:50%;background:#fff;
+      animation:twinkle var(--d,3s) var(--delay,0s) infinite ease-in-out;
+    }
+    @keyframes twinkle{0%,100%{opacity:0.2;transform:scale(1)}50%{opacity:1;transform:scale(1.4)}}
+
+    /* ── Layout ── */
+    .page{
+      position:relative;z-index:1;
+      width:100%;height:100%;
+      display:flex;flex-direction:column;
+      align-items:center;justify-content:center;
+      gap:clamp(16px,3vh,32px);
+      padding:clamp(12px,3vw,24px);
     }
 
-    header{
-      text-align:center;padding:clamp(24px,5vh,48px) 20px clamp(12px,2vh,24px);
+    /* ── Title ── */
+    .title{
+      text-align:center;line-height:1;
     }
-    header h1{
-      font-size:clamp(2rem,7vw,4rem);
-      background:linear-gradient(135deg,#ff6600,#ffdd00,#ff2244,#00eeff);
-      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-      background-clip:text;
-      filter:drop-shadow(0 0 18px rgba(255,120,0,0.5));
-      margin-bottom:6px;
+    .title h1{
+      font-size:clamp(2.4rem,8vw,5rem);
+      background:linear-gradient(135deg,#ff6600 0%,#ffdd00 35%,#ff2266 65%,#00eeff 100%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+      filter:drop-shadow(0 0 24px rgba(255,160,0,0.6));
+      animation:hueShift 6s linear infinite;
     }
-    header p{color:rgba(255,255,255,0.55);font-size:clamp(0.8rem,2vw,1rem)}
+    @keyframes hueShift{0%{filter:drop-shadow(0 0 24px rgba(255,160,0,0.6)) hue-rotate(0deg)}
+      100%{filter:drop-shadow(0 0 24px rgba(255,160,0,0.6)) hue-rotate(360deg)}}
+    .title p{
+      color:rgba(255,255,255,0.5);
+      font-size:clamp(0.85rem,2.5vw,1.2rem);
+      font-family:Arial,sans-serif;
+      margin-top:6px;
+    }
 
-    .grid{
-      display:grid;
-      grid-template-columns:repeat(auto-fit,minmax(min(260px,90vw),1fr));
-      gap:clamp(14px,3vw,28px);
-      max-width:900px;margin:0 auto;
-      padding:0 clamp(14px,4vw,32px) clamp(32px,6vh,60px);
+    /* ── Cards row ── */
+    .cards{
+      display:flex;flex-wrap:wrap;
+      gap:clamp(16px,3vw,32px);
+      align-items:center;justify-content:center;
+      width:100%;max-width:860px;
     }
 
     .card{
-      position:relative;overflow:hidden;
-      border-radius:24px;
-      background:rgba(255,255,255,0.06);
-      border:1.5px solid rgba(255,255,255,0.1);
-      backdrop-filter:blur(10px);
+      text-decoration:none;
+      flex:1 1 clamp(180px,38vw,280px);
+      max-width:320px;
+      border-radius:28px;overflow:hidden;
+      display:flex;flex-direction:column;align-items:center;
+      padding:clamp(20px,4vw,36px) clamp(16px,3vw,28px) clamp(16px,3vw,28px);
+      gap:12px;
+      border:2px solid transparent;
       cursor:pointer;
-      transition:transform 0.2s,box-shadow 0.2s;
-      text-decoration:none;color:inherit;
-      display:flex;flex-direction:column;
+      position:relative;
+      animation:cardFloat var(--float-d,4s) var(--float-delay,0s) ease-in-out infinite;
+      transition:transform 0.15s,box-shadow 0.15s;
     }
+    @keyframes cardFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
     .card:hover,.card:focus{
-      transform:translateY(-6px) scale(1.02);
-      box-shadow:0 16px 48px rgba(0,0,0,0.5);
+      transform:translateY(-12px) scale(1.04) !important;
       outline:none;
     }
-    .card:active{transform:scale(0.97)}
+    .card:active{transform:scale(0.94) !important}
 
-    .card-banner{
-      height:clamp(130px,22vw,200px);
-      display:flex;align-items:center;justify-content:center;
-      font-size:clamp(4rem,12vw,7rem);
-      position:relative;overflow:hidden;
+    /* card glow border via pseudo */
+    .card::before{
+      content:'';position:absolute;inset:-2px;border-radius:30px;
+      background:var(--glow);z-index:-1;opacity:0.7;
+      filter:blur(6px);
     }
-    .card-banner::after{
-      content:'';position:absolute;inset:0;
-      background:inherit;filter:blur(30px) opacity(0.35);
-      z-index:0;
+
+    .card-ninja{
+      background:linear-gradient(160deg,#1e0535 0%,#4a0d00 100%);
+      --glow:linear-gradient(135deg,#ff4400,#ff00aa);
+      --float-d:3.8s; --float-delay:0s;
     }
-    .card-banner span{position:relative;z-index:1;filter:drop-shadow(0 4px 16px rgba(0,0,0,0.5))}
-
-    .ninja-banner{background:linear-gradient(135deg,#1a0535,#3d0a00)}
-    .draw-banner {background:linear-gradient(135deg,#001a35,#002a1a)}
-    .coming-banner{background:linear-gradient(135deg,#151515,#252525)}
-
-    .card-body{padding:18px 20px 22px;flex:1;display:flex;flex-direction:column;gap:6px}
-    .card-title{
-      color:#fff;font-size:clamp(1.1rem,3vw,1.5rem);font-weight:bold;
+    .card-draw{
+      background:linear-gradient(160deg,#001535 0%,#003322 100%);
+      --glow:linear-gradient(135deg,#00aaff,#00ffaa);
+      --float-d:4.2s; --float-delay:0.6s;
     }
-    .card-desc{color:rgba(255,255,255,0.55);font-size:clamp(0.72rem,1.8vw,0.9rem);line-height:1.5;flex:1}
-
-    .card-tag{
-      display:inline-block;margin-top:10px;
-      padding:5px 14px;border-radius:20px;
-      font-size:clamp(0.65rem,1.5vw,0.78rem);font-weight:bold;
-      letter-spacing:0.5px;
+    .card-soon{
+      background:linear-gradient(160deg,#141414 0%,#222 100%);
+      --glow:linear-gradient(135deg,#444,#666);
+      --float-d:5s; --float-delay:1.2s;
+      opacity:0.5;pointer-events:none;
     }
-    .tag-play {background:rgba(255,102,0,0.2);color:#ff8844;border:1px solid rgba(255,102,0,0.4)}
-    .tag-draw {background:rgba(0,200,120,0.15);color:#00cc88;border:1px solid rgba(0,200,120,0.3)}
-    .tag-soon {background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.3);border:1px solid rgba(255,255,255,0.1)}
 
-    .card-coming{opacity:0.45;pointer-events:none}
+    .card-icon{
+      font-size:clamp(4rem,13vw,7rem);
+      filter:drop-shadow(0 6px 20px rgba(0,0,0,0.6));
+      line-height:1;
+      animation:iconBounce 2s ease-in-out infinite;
+    }
+    .card:nth-child(2) .card-icon{animation-delay:0.4s}
+    @keyframes iconBounce{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.08) rotate(2deg)}}
 
-    footer{
-      text-align:center;padding:0 20px 24px;
-      color:rgba(255,255,255,0.2);font-size:0.7rem;
+    .card-name{
+      color:#fff;font-size:clamp(1.2rem,4vw,2rem);
+      text-align:center;line-height:1.1;
+      text-shadow:0 2px 8px rgba(0,0,0,0.5);
+    }
+    .card-hint{
+      color:rgba(255,255,255,0.5);
+      font-size:clamp(0.65rem,1.8vw,0.85rem);
+      font-family:Arial,sans-serif;
+      text-align:center;line-height:1.4;
+    }
+
+    .card-btn{
+      margin-top:4px;
+      padding:clamp(8px,1.5vh,12px) clamp(20px,4vw,36px);
+      border-radius:50px;border:none;
+      font-family:'Fredoka One',Arial,sans-serif;
+      font-size:clamp(0.9rem,2.5vw,1.2rem);
+      cursor:pointer;color:#fff;
+      transition:transform 0.1s,filter 0.1s;
+      pointer-events:none; /* card handles click */
+    }
+    .card-ninja .card-btn{background:linear-gradient(135deg,#ff5500,#ff2200);box-shadow:0 4px 18px rgba(255,60,0,0.5)}
+    .card-draw  .card-btn{background:linear-gradient(135deg,#00bb77,#006644);box-shadow:0 4px 18px rgba(0,200,120,0.4)}
+    .card-soon  .card-btn{background:#333}
+
+    /* ── Footer ── */
+    .footer{
+      color:rgba(255,255,255,0.2);
+      font-size:clamp(0.6rem,1.5vw,0.75rem);
+      font-family:Arial,sans-serif;
+      text-align:center;
     }
   </style>
 </head>
 <body>
 
-<header>
-  <h1>🎮 Kids Game Hub</h1>
-  <p>Pick a game and play with your hands!</p>
-</header>
+<!-- Stars -->
+<div id="stars"></div>
 
-<div class="grid">
-
-  <!-- Fruit Ninja -->
-  <a href="fruit-ninja.html" class="card" aria-label="Play Fruit Ninja">
-    <div class="card-banner ninja-banner"><span>🍉</span></div>
-    <div class="card-body">
-      <div class="card-title">Fruit Ninja</div>
-      <div class="card-desc">Slice flying fruits with your hand! Avoid bombs and go for combos. Works with your camera.</div>
-      <span class="card-tag tag-play">▶ Play Now</span>
-    </div>
-  </a>
-
-  <!-- Drawing App -->
-  <a href="drawing.html" class="card" aria-label="Open Drawing App">
-    <div class="card-banner draw-banner"><span>🎨</span></div>
-    <div class="card-body">
-      <div class="card-title">Magic Drawing</div>
-      <div class="card-desc">Draw with your finger in the air! Pick colours, stamps and paint on cool backgrounds.</div>
-      <span class="card-tag tag-draw">✏️ Draw Now</span>
-    </div>
-  </a>
-
-  <!-- Coming Soon -->
-  <div class="card card-coming" aria-hidden="true">
-    <div class="card-banner coming-banner"><span>🎯</span></div>
-    <div class="card-body">
-      <div class="card-title">More Games</div>
-      <div class="card-desc">Tennis, Cricket and more hand-controlled games coming soon!</div>
-      <span class="card-tag tag-soon">🔒 Coming Soon</span>
-    </div>
+<div class="page">
+  <div class="title">
+    <h1>🎮 Kids Play Hub</h1>
+    <p>Choose your game and play with your hands!</p>
   </div>
 
+  <div class="cards">
+
+    <a href="fruit-ninja.html" class="card card-ninja" aria-label="Play Fruit Ninja">
+      <div class="card-icon">🍉</div>
+      <div class="card-name">Fruit Ninja</div>
+      <div class="card-hint">Slice fruits with your hand!<br>Dodge bombs, get combos 🔥</div>
+      <button class="card-btn">▶ Play Now</button>
+    </a>
+
+    <a href="drawing.html" class="card card-draw" aria-label="Open Magic Drawing">
+      <div class="card-icon">🎨</div>
+      <div class="card-name">Magic Drawing</div>
+      <div class="card-hint">Draw in the air with your finger!<br>Pinch to change colours ✨</div>
+      <button class="card-btn">✏️ Draw Now</button>
+    </a>
+
+    <div class="card card-soon" aria-hidden="true">
+      <div class="card-icon">🎯</div>
+      <div class="card-name">More Games</div>
+      <div class="card-hint">Tennis, Cricket & more<br>coming soon!</div>
+      <button class="card-btn">🔒 Soon</button>
+    </div>
+
+  </div>
+
+  <div class="footer">💡 Works best in landscape · Use with iPhone + AirPlay to TV</div>
 </div>
 
-<footer>Use in a well-lit room for best hand detection · Works on iPhone via AirPlay to TV</footer>
+<script>
+  // Generate random twinkling stars
+  const starsEl = document.getElementById('stars');
+  for(let i=0;i<80;i++){
+    const s=document.createElement('div');
+    s.className='star';
+    const sz=Math.random()*2.5+0.5;
+    s.style.cssText=`
+      left:${Math.random()*100}%;top:${Math.random()*100}%;
+      width:${sz}px;height:${sz}px;
+      --d:${2+Math.random()*4}s;--delay:${Math.random()*4}s;
+    `;
+    starsEl.appendChild(s);
+  }
+</script>
 </body>
 </html>
