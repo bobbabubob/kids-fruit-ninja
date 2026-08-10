@@ -298,21 +298,25 @@ function spawnFruit() {
   const rand = Math.random();
   let type;
   if (rand < 0.13) {
-    // bomb — pick random bomb type
     type = BOMBS[Math.floor(Math.random() * BOMBS.length)];
   } else if (rand < 0.20) {
-    // special fruit (star/diamond/mushroom)
     const specials = FRUITS.filter(f => f.special);
     type = specials[Math.floor(Math.random() * specials.length)];
   } else {
-    // normal fruit
     const normals = FRUITS.filter(f => !f.special);
     type = normals[Math.floor(Math.random() * normals.length)];
   }
+
   const x = W * 0.12 + Math.random() * W * 0.76;
-  const speedMult = slowMode > 0 ? 0.45 : 1;
-  const vy = (-(H * 0.022 + Math.random() * H * 0.009)) * speedMult;
-  const vx = (Math.random() - 0.5) * 5 * speedMult;
+
+  // Use the shorter dimension so launch power is consistent in both orientations
+  const ref = Math.min(W, H);
+  const slowFactor = slowMode > 0 ? 0.45 : 1;
+
+  // Launch hard enough to reach ~80% up the screen
+  const vy = -(ref * 0.038 + Math.random() * ref * 0.018) * slowFactor;
+  const vx = (Math.random() - 0.5) * 6 * slowFactor;
+
   fruits.push({
     x, y: H + 60,
     vx, vy,
@@ -582,7 +586,7 @@ function gameLoop() {
   if (comboTimer > 0) { comboTimer--; if (comboTimer === 0) comboCount = 0; }
   if (slowMode > 0) slowMode--;
 
-  const gravity = slowMode > 0 ? 0.18 : 0.42;
+  const gravity = slowMode > 0 ? 0.12 : 0.28;
   const fadespeed = slowMode > 0 ? 0.025 : 0.05;
 
   for (const f of fruits) {
