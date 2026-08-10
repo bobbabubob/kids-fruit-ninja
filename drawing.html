@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <title>Magic Drawing 🎨</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    html,body{width:100%;height:100%;background:#111;overflow:hidden;touch-action:none;
+      font-family:Arial,sans-serif;
+      padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
+
+    #drawCanvas{display:block;position:fixed;top:0;left:0;width:100vw;height:100vh;cursor:none}
+    #videoFeed{
+      position:fixed;width:130px;height:98px;bottom:80px;right:10px;
+      border-radius:10px;border:2px solid #00ffcc;opacity:0.8;z-index:20;
+      transform:scaleX(-1);object-fit:cover;cursor:pointer;
+    }
+    #videoFeed.farmode{border-color:#ffdd00;box-shadow:0 0 10px #ffdd00}
+
+    /* ── Top toolbar ── */
+    #toolbar{
+      position:fixed;top:0;left:0;right:0;z-index:30;
+      display:flex;align-items:center;gap:8px;
+      padding:8px 12px;
+      background:rgba(0,0,0,0.75);backdrop-filter:blur(8px);
+      border-bottom:1px solid rgba(255,255,255,0.08);
+      flex-wrap:wrap;
+    }
+    #homeBtn{
+      color:#fff;text-decoration:none;font-size:1.3rem;padding:4px 8px;
+      border-radius:8px;background:rgba(255,255,255,0.08);flex-shrink:0;
+    }
+    .sep{width:1px;height:28px;background:rgba(255,255,255,0.15);flex-shrink:0}
+
+    /* Color swatches */
+    #colorRow{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+    .swatch{
+      width:28px;height:28px;border-radius:50%;cursor:pointer;border:2px solid transparent;
+      transition:transform 0.15s,border-color 0.15s;flex-shrink:0;
+    }
+    .swatch:hover{transform:scale(1.2)}
+    .swatch.active{border-color:#fff;transform:scale(1.25)}
+
+    /* Brush size */
+    #sizeRow{display:flex;align-items:center;gap:6px}
+    #sizeRow label{color:rgba(255,255,255,0.6);font-size:0.7rem;white-space:nowrap}
+    #brushSize{width:70px;accent-color:#00ffcc}
+
+    /* Tool buttons */
+    .toolBtn{
+      background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);
+      color:#fff;border-radius:8px;padding:5px 10px;font-size:0.8rem;cursor:pointer;
+      white-space:nowrap;flex-shrink:0;
+    }
+    .toolBtn:hover{background:rgba(255,255,255,0.18)}
+    .toolBtn.active{background:rgba(0,255,200,0.2);border-color:#00ffcc;color:#00ffcc}
+
+    /* ── Background picker ── */
+    #bgRow{display:flex;gap:5px;align-items:center}
+    #bgRow label{color:rgba(255,255,255,0.6);font-size:0.7rem}
+    .bgThumb{
+      width:32px;height:28px;border-radius:6px;cursor:pointer;
+      border:2px solid transparent;object-fit:cover;
+      transition:transform 0.15s,border-color 0.15s;flex-shrink:0;
+    }
+    .bgThumb:hover{transform:scale(1.15)}
+    .bgThumb.active{border-color:#fff}
+
+    /* ── Bottom status ── */
+    #status{
+      position:fixed;bottom:10px;left:12px;right:160px;z-index:20;
+      color:rgba(255,255,255,0.5);font-size:0.72rem;pointer-events:none;
+    }
+    #gesture{
+      position:fixed;bottom:10px;right:160px;z-index:20;
+      color:#00ffcc;font-size:0.8rem;font-weight:bold;pointer-events:none;
+      text-shadow:0 0 8px #00ffcc;
+    }
+
+    /* ── Cursor dot ── */
+    #cursorDot{
+      position:fixed;pointer-events:none;z-index:50;
+      width:22px;height:22px;margin:-11px 0 0 -11px;
+      border-radius:50%;border:3px solid #fff;
+      box-shadow:0 0 8px rgba(255,255,255,0.6);
+      transition:background 0.1s,width 0.1s,height 0.1s,margin 0.1s;
+      display:none;
+    }
+
+    /* ── Splash overlay ── */
+    #splash{
+      position:fixed;inset:0;z-index:100;
+      background:rgba(0,0,0,0.92);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      text-align:center;padding:20px;color:#fff;
+    }
+    #splash h1{font-size:clamp(1.8rem,5vw,3rem);margin-bottom:12px}
+    .gesture-guide{
+      display:grid;grid-template-columns:repeat(2,1fr);gap:10px;
+      max-width:380px;margin:16px auto;
+    }
+    .gcard{
+      background:rgba(255,255,255,0.06);border-radius:12px;padding:12px 10px;
+      font-size:clamp(0.7rem,1.8vw,0.85rem);color:rgba(255,255,255,0.8);
+    }
+    .gcard .icon{font-size:2rem;margin-bottom:6px}
+    #startDrawBtn{
+      background:linear-gradient(135deg,#00cc88,#007744);border:none;
+      color:#fff;padding:14px 40px;border-radius:50px;font-size:1.1rem;
+      cursor:pointer;margin-top:16px;box-shadow:0 0 20px #00aa66;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="drawCanvas"></canvas>
+<div id="cursorDot"></div>
+<video id="videoFeed" autoplay playsinline muted aria-hidden="true"></video>
+<div id="status">📷 Starting camera…</div>
+<div id="gesture"></div>
+
+<!-- Toolbar -->
+<div id="toolbar">
+  <a href="index.html" id="homeBtn" title="Home">🏠</a>
+  <div class="sep"></div>
+
+  <div id="colorRow">
+    <!-- swatches injected by JS -->
+  </div>
+  <div class="sep"></div>
+
+  <div id="sizeRow">
+    <label>Size</label>
+    <input type="range" id="brushSize" min="3" max="60" value="14"/>
+  </div>
+  <div class="sep"></div>
+
+  <button class="toolBtn active" id="btnDraw" onclick="setTool('draw')">✏️ Draw</button>
+  <button class="toolBtn" id="btnErase" onclick="setTool('erase')">🧹 Erase</button>
+  <button class="toolBtn" id="btnStamp" onclick="setTool('stamp')">⭐ Stamp</button>
+  <div class="sep"></div>
+
+  <div id="bgRow">
+    <label>BG:</label>
+    <!-- bg thumbs injected by JS -->
+  </div>
+  <div class="sep"></div>
+
+  <button class="toolBtn" onclick="clearCanvas()">🗑️ Clear</button>
+  <button class="toolBtn" onclick="saveImage()">💾 Save</button>
+</div>
+
+<!-- Splash / guide -->
+<div id="splash">
+  <h1>🎨 Magic Drawing</h1>
+  <p style="color:rgba(255,255,255,0.6);margin-bottom:4px">Draw in the air with your hand!</p>
+  <div class="gesture-guide">
+    <div class="gcard"><div class="icon">☝️</div>Index finger up<br><b style="color:#00ffcc">DRAW</b></div>
+    <div class="gcard"><div class="icon">✋</div>Open palm<br><b style="color:#ffdd00">PAUSE / MOVE</b></div>
+    <div class="gcard"><div class="icon">👌</div>Pinch fingers<br><b style="color:#ff88cc">PICK COLOR</b></div>
+    <div class="gcard"><div class="icon">✌️</div>Peace / V sign<br><b style="color:#88aaff">ERASE</b></div>
+  </div>
+  <button id="startDrawBtn">🎨 Start Drawing</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+<script>
+'use strict';
+// ── Canvas setup ─────────────────────────────────────────────────────────────
+const canvas  = document.getElementById('drawCanvas');
+const ctx     = canvas.getContext('2d');
+const cursorDot = document.getElementById('cursorDot');
+const statusEl  = document.getElementById('status');
+const gestureEl = document.getElementById('gesture');
+const video     = document.getElementById('videoFeed');
+
+let W,H;
+function resize(){
+  // Save existing drawing
+  const img = ctx.getImageData(0,0,canvas.width,canvas.height);
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  canvas.style.width=W+'px'; canvas.style.height=H+'px';
+  drawBackground();
+  ctx.putImageData(img,0,0);
+}
+const ro = new ResizeObserver(()=>setTimeout(resize,120));
+ro.observe(document.documentElement);
+
+// ── Colors ───────────────────────────────────────────────────────────────────
+const COLORS = [
+  '#ffffff','#ff2244','#ff6600','#ffdd00','#44dd00',
+  '#00ccff','#8855ff','#ff44cc','#aa5500','#000000',
+  '#ff9999','#99ffcc','#aaddff','#ffeeaa','#cccccc',
+];
+const STAMPS = ['⭐','🌈','❤️','🌸','🔥','⚡','🎉','🦋','🌟','🍭'];
+
+let currentColor = '#ff2244';
+let brushSz  = 14;
+let tool     = 'draw'; // draw | erase | stamp
+let stampIdx = 0;
+let drawing  = false;
+let lastX=-1, lastY=-1;
+
+// ── Build swatches ────────────────────────────────────────────────────────────
+const colorRow = document.getElementById('colorRow');
+COLORS.forEach(c=>{
+  const el=document.createElement('div');
+  el.className='swatch'+(c===currentColor?' active':'');
+  el.style.background=c;
+  el.title=c;
+  el.addEventListener('click',()=>{ currentColor=c; setTool('draw'); refreshSwatches(); });
+  colorRow.appendChild(el);
+});
+function refreshSwatches(){
+  document.querySelectorAll('.swatch').forEach((el,i)=>{
+    el.classList.toggle('active', COLORS[i]===currentColor && tool==='draw');
+  });
+}
+
+// ── Brush size ────────────────────────────────────────────────────────────────
+document.getElementById('brushSize').addEventListener('input',e=>{ brushSz=+e.target.value; });
+
+// ── Backgrounds ──────────────────────────────────────────────────────────────
+// Using emoji-drawn canvas backgrounds (no external image URLs needed)
+const BACKGROUNDS = [
+  {label:'Black',    draw: c=>{ c.fillStyle='#111'; c.fillRect(0,0,W,H); }},
+  {label:'White',    draw: c=>{ c.fillStyle='#fff'; c.fillRect(0,0,W,H); }},
+  {label:'Sky',      draw: c=>{
+    const g=c.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#87ceeb'); g.addColorStop(1,'#e0f4ff');
+    c.fillStyle=g; c.fillRect(0,0,W,H);
+    // clouds
+    c.fillStyle='rgba(255,255,255,0.7)';
+    [[W*0.2,H*0.15,60],[W*0.6,H*0.1,80],[W*0.85,H*0.25,50]].forEach(([x,y,r])=>{
+      c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+      c.beginPath();c.arc(x+r*0.7,y,r*0.7,0,Math.PI*2);c.fill();
+    });
+  }},
+  {label:'Ocean',    draw: c=>{
+    const g=c.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#001a3d'); g.addColorStop(0.5,'#0066aa'); g.addColorStop(1,'#00aacc');
+    c.fillStyle=g; c.fillRect(0,0,W,H);
+  }},
+  {label:'Jungle',   draw: c=>{
+    const g=c.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#002200'); g.addColorStop(1,'#115522');
+    c.fillStyle=g; c.fillRect(0,0,W,H);
+  }},
+  {label:'Space',    draw: c=>{
+    c.fillStyle='#000010'; c.fillRect(0,0,W,H);
+    for(let i=0;i<120;i++){
+      c.fillStyle=`rgba(255,255,255,${0.3+Math.random()*0.7})`;
+      c.beginPath();c.arc(Math.random()*W,Math.random()*H,Math.random()*1.5+0.5,0,Math.PI*2);c.fill();
+    }
+  }},
+];
+
+let currentBg = 0;
+const bgRow = document.getElementById('bgRow');
+BACKGROUNDS.forEach((bg,i)=>{
+  // Render preview into tiny offscreen canvas
+  const pre=document.createElement('canvas');
+  pre.width=32;pre.height=28;
+  const pc=pre.getContext('2d');
+  // simple color preview
+  const colors=['#111','#fff','#87ceeb','#0066aa','#115522','#000010'];
+  pc.fillStyle=colors[i]||'#333'; pc.fillRect(0,0,32,28);
+  const el=document.createElement('canvas');
+  el.className='bgThumb'+(i===0?' active':'');
+  el.width=32;el.height=28;
+  el.title=bg.label;
+  const ec=el.getContext('2d');
+  ec.fillStyle=colors[i]||'#333'; ec.fillRect(0,0,32,28);
+  ec.fillStyle='rgba(255,255,255,0.5)';ec.font='12px serif';ec.textAlign='center';ec.textBaseline='middle';
+  ec.fillText(bg.label[0],16,14);
+  el.addEventListener('click',()=>{ currentBg=i; setBackground(i); });
+  bgRow.appendChild(el);
+});
+
+function setBackground(i){
+  currentBg=i;
+  document.querySelectorAll('.bgThumb').forEach((el,j)=>el.classList.toggle('active',j===i));
+  drawBackground();
+}
+
+let bgCanvas = null;
+function drawBackground(){
+  if(!bgCanvas){bgCanvas=document.createElement('canvas');}
+  bgCanvas.width=W; bgCanvas.height=H;
+  const bc=bgCanvas.getContext('2d');
+  BACKGROUNDS[currentBg].draw(bc);
+  ctx.drawImage(bgCanvas,0,0);
+}
+
+// ── Tool helpers ──────────────────────────────────────────────────────────────
+function setTool(t){
+  tool=t;
+  document.getElementById('btnDraw').classList.toggle('active',t==='draw');
+  document.getElementById('btnErase').classList.toggle('active',t==='erase');
+  document.getElementById('btnStamp').classList.toggle('active',t==='stamp');
+  refreshSwatches();
+}
+
+function clearCanvas(){ drawBackground(); lastX=-1; lastY=-1; }
+
+function saveImage(){
+  const a=document.createElement('a');
+  a.download='my-drawing.png';
+  a.href=canvas.toDataURL('image/png');
+  a.click();
+}
+
+// ── Drawing engine ────────────────────────────────────────────────────────────
+function paintAt(x,y,isNew){
+  if(tool==='stamp'){
+    ctx.font=brushSz*2.5+'px serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(STAMPS[stampIdx%STAMPS.length],x,y);
+    stampIdx++;
+    return;
+  }
+  if(tool==='erase'){
+    ctx.save();
+    ctx.globalCompositeOperation='destination-out';
+    ctx.beginPath();ctx.arc(x,y,brushSz*1.5,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    // repaint bg under erased area
+    if(bgCanvas){ ctx.drawImage(bgCanvas,x-brushSz*2,y-brushSz*2,brushSz*4,brushSz*4,x-brushSz*2,y-brushSz*2,brushSz*4,brushSz*4); }
+    return;
+  }
+  // draw mode
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.strokeStyle=currentColor; ctx.lineWidth=brushSz;
+  ctx.shadowColor=currentColor; ctx.shadowBlur=brushSz*0.4;
+  if(isNew||lastX<0){
+    ctx.beginPath(); ctx.arc(x,y,brushSz/2,0,Math.PI*2);
+    ctx.fillStyle=currentColor; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x,y);
+  } else {
+    ctx.beginPath(); ctx.moveTo(lastX,lastY); ctx.lineTo(x,y); ctx.stroke();
+  }
+  ctx.shadowBlur=0;
+  lastX=x; lastY=y;
+}
+
+function stopDraw(){ drawing=false; lastX=-1; lastY=-1; ctx.shadowBlur=0; }
+
+// Mouse/touch fallback
+canvas.addEventListener('pointerdown',e=>{ if(handActive) return; drawing=true; paintAt(e.clientX,e.clientY,true); });
+canvas.addEventListener('pointermove',e=>{ if(handActive||!drawing) return; paintAt(e.clientX,e.clientY,false); });
+canvas.addEventListener('pointerup',stopDraw);
+canvas.addEventListener('pointerleave',stopDraw);
+
+// ── Cursor dot ────────────────────────────────────────────────────────────────
+function moveCursor(x,y,active,erase){
+  cursorDot.style.display='block';
+  cursorDot.style.left=x+'px'; cursorDot.style.top=y+'px';
+  const sz = erase ? brushSz*3 : brushSz+6;
+  cursorDot.style.width=sz+'px'; cursorDot.style.height=sz+'px';
+  cursorDot.style.marginLeft=(-sz/2)+'px'; cursorDot.style.marginTop=(-sz/2)+'px';
+  cursorDot.style.borderColor = active ? currentColor : 'rgba(255,255,255,0.4)';
+  cursorDot.style.background  = active ? currentColor+'33' : 'transparent';
+}
+function hideCursor(){ cursorDot.style.display='none'; }
+
+// ── Gesture detection ─────────────────────────────────────────────────────────
+// Finger states: is finger extended?
+function isExtended(lm, tip, pip){
+  return lm[tip].y < lm[pip].y; // tip above PIP joint = extended
+}
+function thumbExtended(lm){
+  return lm[4].x < lm[3].x; // tip left of IP for right hand (mirrored)
+}
+
+let lastGesture = '';
+let gestureHoldMs = 0;
+let handActive = false;
+let prevHx=-1, prevHy=-1;
+let hx=-1, hy=-1;
+const EMA=0.35;
+
+function detectGesture(lm){
+  const index  = isExtended(lm,8,6);
+  const middle = isExtended(lm,12,10);
+  const ring   = isExtended(lm,16,14);
+  const pinky  = isExtended(lm,20,18);
+  const thumb  = lm[4].y < lm[3].y; // thumb tip above IP
+
+  // Pinch: thumb tip close to index tip
+  const pinchDist = Math.hypot(lm[4].x-lm[8].x, lm[4].y-lm[8].y);
+  const pinch = pinchDist < 0.07;
+
+  if (!index && !middle && !ring && !pinky) return 'fist';
+  if (index && middle && !ring && !pinky)   return 'peace';  // ✌️ = erase
+  if (index && !middle && !ring && !pinky)  return 'point';  // ☝️ = draw
+  if (index && middle && ring && pinky)     return 'palm';   // ✋ = pause
+  if (pinch)                                return 'pinch';  // 👌 = color
+  return 'other';
+}
+
+// Color cycling via pinch gesture
+let lastPinchTime = 0;
+let colorPickIdx  = 0;
+
+function applyGesture(gesture, x, y){
+  handActive = true;
+  const now = performance.now();
+
+  switch(gesture){
+    case 'point':
+      gestureEl.textContent='☝️ Drawing';
+      setTool('draw');
+      moveCursor(x,y,true,false);
+      paintAt(x,y, prevHx<0);
+      break;
+
+    case 'peace':
+      gestureEl.textContent='✌️ Erasing';
+      setTool('erase');
+      moveCursor(x,y,true,true);
+      paintAt(x,y,false);
+      stopDraw();
+      break;
+
+    case 'palm':
+      gestureEl.textContent='✋ Paused';
+      moveCursor(x,y,false,false);
+      stopDraw();
+      break;
+
+    case 'fist':
+      gestureEl.textContent='✊ Clear!';
+      moveCursor(x,y,false,false);
+      stopDraw();
+      break;
+
+    case 'pinch':
+      moveCursor(x,y,false,false);
+      stopDraw();
+      if(now-lastPinchTime > 700){
+        lastPinchTime=now;
+        colorPickIdx=(colorPickIdx+1)%COLORS.length;
+        currentColor=COLORS[colorPickIdx];
+        refreshSwatches();
+        gestureEl.textContent='👌 Color: '+currentColor;
+        // visual feedback
+        ctx.save();
+        ctx.globalAlpha=0.18;
+        ctx.fillStyle=currentColor;
+        ctx.fillRect(0,0,W,H);
+        ctx.restore();
+        setTimeout(()=>{ drawBackground(); },180);
+      }
+      break;
+
+    default:
+      gestureEl.textContent='';
+      moveCursor(x,y,false,false);
+      stopDraw();
+  }
+  prevHx=hx; prevHy=hy;
+}
+
+// ── MediaPipe ────────────────────────────────────────────────────────────────
+let farMode=false;
+const hands = new Hands({
+  locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands/'+f
+});
+
+function applySettings(){
+  hands.setOptions({
+    maxNumHands:1,
+    modelComplexity:1,
+    minDetectionConfidence: farMode?0.35:0.60,
+    minTrackingConfidence:  farMode?0.25:0.50,
+  });
+}
+applySettings();
+
+video.addEventListener('click',()=>{
+  farMode=!farMode; applySettings();
+  video.classList.toggle('farmode',farMode);
+  statusEl.textContent=farMode?'📡 Far mode ON — tap again for Near':'📷 Near mode — tap for Far';
+});
+
+hands.onResults(results=>{
+  if(!results.multiHandLandmarks||!results.multiHandLandmarks.length){
+    handActive=false; hideCursor();
+    gestureEl.textContent='';
+    statusEl.textContent=farMode?'✋ Show hand (Far mode)':'✋ Show your hand';
+    prevHx=-1; prevHy=-1;
+    stopDraw();
+    return;
+  }
+
+  const lm=results.multiHandLandmarks[0];
+  statusEl.textContent='✅ Hand detected'+(farMode?' 📡':'');
+
+  // Use index finger tip as pointer
+  const tip=lm[8];
+  const rawX=(1-tip.x)*W;
+  const rawY=tip.y*H;
+  hx = hx<0 ? rawX : EMA*rawX+(1-EMA)*hx;
+  hy = hy<0 ? rawY : EMA*rawY+(1-EMA)*hy;
+
+  const gesture=detectGesture(lm);
+  applyGesture(gesture, hx, hy);
+});
+
+hands.initialize().catch(()=>{ statusEl.textContent='⚠️ Model failed — use mouse/touch'; });
+
+async function startCamera(){
+  const constraints=[
+    {facingMode:'user',width:{ideal:640},height:{ideal:480}},
+    {facingMode:'user'}, {}
+  ];
+  for(const c of constraints){
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({video:c});
+      video.srcObject=stream;
+      statusEl.textContent='📷 Ready — tap preview for Far mode';
+      const cam=new Camera(video,{
+        onFrame:async()=>{ await hands.send({image:video}); },
+        width:640,height:480,
+      });
+      cam.start();
+      return;
+    } catch(e){ continue; }
+  }
+  statusEl.textContent='❌ No camera — use mouse to draw';
+}
+
+// ── Start ─────────────────────────────────────────────────────────────────────
+document.getElementById('startDrawBtn').addEventListener('click',()=>{
+  document.getElementById('splash').style.display='none';
+  resize();
+  drawBackground();
+  startCamera();
+  try{
+    const el=document.documentElement;
+    (el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);
+  }catch(e){}
+});
+
+// Brush size slider sync
+document.getElementById('brushSize').addEventListener('input',e=>{ brushSz=+e.target.value; });
+</script>
+</body>
+</html>
