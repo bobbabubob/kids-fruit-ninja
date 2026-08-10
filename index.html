@@ -556,16 +556,24 @@ function drawFloatingTexts() {
 }
 
 function drawCursor() {
-  if (fingerX < 0) return;
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(fingerX, fingerY, 18, 0, Math.PI * 2);
-  ctx.strokeStyle = '#00ffcc';
-  ctx.lineWidth = 2.5;
-  ctx.shadowColor = '#00ffcc';
-  ctx.shadowBlur = 14;
-  ctx.stroke();
-  ctx.restore();
+  // Draw cursor ring for each active hand
+  [[hand1X, hand1Y], [hand2X, hand2Y]].forEach(([hx, hy]) => {
+    if (hx < 0) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(hx, hy, 18, 0, Math.PI * 2);
+    ctx.strokeStyle = '#00ffcc';
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = '#00ffcc';
+    ctx.shadowBlur = 14;
+    ctx.stroke();
+    // inner dot
+    ctx.beginPath();
+    ctx.arc(hx, hy, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#00ffcc';
+    ctx.fill();
+    ctx.restore();
+  });
 }
 
 function gameLoop() {
@@ -630,9 +638,6 @@ function gameLoop() {
   drawFloatingTexts();
   drawCursor();
 
-  lastFingerX = fingerX;
-  lastFingerY = fingerY;
-
   requestAnimationFrame(gameLoop);
 }
 
@@ -673,39 +678,101 @@ const hands = new Hands({
 });
 
 hands.setOptions({
-  maxNumHands: 1,
-  modelComplexity: 0,
-  minDetectionConfidence: 0.6,
-  minTrackingConfidence: 0.5,
+  maxNumHands: 2,           // both hands
+  modelComplexity: 1,       // better accuracy
+  minDetectionConfidence: 0.7,
+  minTrackingConfidence: 0.6,
 });
 
+// Store positions for both hands
+let hand1X = -1, hand1Y = -1, hand1LastX = -1, hand1LastY = -1;
+let hand2X = -1, hand2Y = -1, hand2LastX = -1, hand2LastY = -1;
+
 hands.onResults(results => {
+  // Reset both hands each frame
+  hand1X = -1; hand1Y = -1;
+  hand2X = -1; hand2Y = -1;
+
   if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
-    const tip = results.multiHandLandmarks[0][8]; // index finger tip
-    fingerX = (1 - tip.x) * W; // mirror X
-    fingerY = tip.y * H;
-    statusEl.textContent = '✅ Hand detected';
+    statusEl.textContent = '✅ ' + results.multiHandLandmarks.length + ' hand(s)';
+
+    results.multiHandLandmarks.forEach((landmarks, i) => {
+      // Use index finger tip (8) as primary, also check middle tip (12)
+      // Average them for smoother tracking
+      const tip = landmarks[8];
+      const mid = landmarks[12];
+      const px = ((tip.x + mid.x) / 2);
+      const py = ((tip.y + mid.y) / 2);
+
+      // Mirror X (front camera is mirrored)
+      const mx = (1 - px) * W;
+      const my = py * H;
+
+      if (i === 0) { hand1X = mx; hand1Y = my; }
+      else          { hand2X = mx; hand2Y = my; }
+    });
+
+    // Primary finger = hand1 (for trail drawing)
+    fingerX = hand1X; fingerY = hand1Y;
   } else {
     fingerX = -1; fingerY = -1;
     statusEl.textContent = '✋ Show your hand';
   }
 });
 
+function checkSlice() {
+  // Check both hands independently
+  checkHandSlice(hand1X, hand1Y, hand1LastX, hand1LastY);
+  checkHandSlice(hand2X, hand2Y, hand2LastX, hand2LastY);
+
+  // Update last positions
+  hand1LastX = hand1X; hand1LastY = hand1Y;
+  hand2LastX = hand2X; hand2LastY = hand2Y;
+
+  // Keep legacy vars in sync for trail
+  lastFingerX = fingerX; lastFingerY = fingerY;
+}
+
+function checkHandSlice(hx, hy, lx, ly) {
+  if (hx < 0 || lx < 0) return;
+  const dx = hx - lx, dy = hy - ly;
+  const speed = Math.sqrt(dx * dx + dy * dy);
+  if (speed < 8) return;
+  for (const fruit of fruits) {
+    if (fruit.sliced || fruit.missed) continue;
+    if (Math.hypot(fruit.x - hx, fruit.y - hy) < fruit.r + 24) sliceFruit(fruit);
+  }
+}
+
 async function startCamera() {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: 640, height: 480 }
+      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }
     });
     video.srcObject = stream;
     statusEl.textContent = '📷 Camera ready';
 
     const cam = new Camera(video, {
       onFrame: async () => { await hands.send({ image: video }); },
-      width: 640, height: 480,
+      width: 1280, height: 720,
     });
     cam.start();
   } catch (err) {
-    statusEl.textContent = '❌ ' + err.message;
+    // fallback to lower res
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user' }
+      });
+      video.srcObject = stream;
+      const cam = new Camera(video, {
+        onFrame: async () => { await hands.send({ image: video }); },
+        width: 640, height: 480,
+      });
+      cam.start();
+      statusEl.textContent = '📷 Camera ready (low res)';
+    } catch (e) {
+      statusEl.textContent = '❌ ' + e.message;
+    }
   }
 }
 
