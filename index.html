@@ -104,8 +104,13 @@
       --glow:linear-gradient(135deg,#00aaff,#00ffaa);
       --float-d:4.2s; --float-delay:0.6s;
     }
+    .card-run{
+      background:linear-gradient(160deg,#001535 0%,#1a0035 100%);
+      --glow:linear-gradient(135deg,#ff6600,#aa00ff);
+      --float-d:4s; --float-delay:1s;
+    }
+    .card-run .card-btn{background:linear-gradient(135deg,#ff6600,#cc00ff);box-shadow:0 4px 18px rgba(255,80,0,0.45)}
     .card-soon{
-      background:linear-gradient(160deg,#141414 0%,#222 100%);
       --glow:linear-gradient(135deg,#444,#666);
       --float-d:5s; --float-delay:1.2s;
       opacity:0.5;pointer-events:none;
@@ -180,6 +185,13 @@
       <div class="card-name">Magic Drawing</div>
       <div class="card-hint">Draw in the air with your finger!<br>Pinch to change colours ✨</div>
       <button class="card-btn">✏️ Draw Now</button>
+    </a>
+
+    <a href="runner.html" class="card card-run" aria-label="Play Body Runner">
+      <div class="card-icon">🏃</div>
+      <div class="card-name">Body Runner</div>
+      <div class="card-hint">Lean, jump & duck with<br>your real body! 🚂</div>
+      <button class="card-btn">🏃 Run Now</button>
     </a>
 
     <div class="card card-soon" aria-hidden="true">
