@@ -18,8 +18,9 @@
     #videoFeed{
       position:fixed;width:140px;height:105px;bottom:10px;right:10px;
       border-radius:10px;border:2px solid #00ffcc;opacity:0.75;z-index:10;
-      transform:scaleX(-1);object-fit:cover;
+      transform:scaleX(-1);object-fit:cover;cursor:pointer;
     }
+    #videoFeed.farmode{ border-color:#ffdd00; box-shadow:0 0 10px #ffdd00; }
     #ui{
       position:fixed;top:0;left:0;right:0;display:flex;
       justify-content:space-between;align-items:center;
@@ -311,10 +312,12 @@ function updateLives() {
 function checkHand(hx,hy,lx,ly) {
   if (hx<0||lx<0) return;
   const dx=hx-lx, dy=hy-ly;
-  if (dx*dx+dy*dy < 64) return; // min speed threshold (8px)
+  if (dx*dx+dy*dy < 36) return; // min speed threshold (6px)
+  // larger hit radius in far mode since hand is smaller on screen
+  const hitR = farMode ? 55 : 30;
   for (const f of fruits) {
     if (f.sliced||f.missed) continue;
-    if ((f.x-hx)**2+(f.y-hy)**2 < (f.r+26)**2) sliceFruit(f);
+    if ((f.x-hx)**2+(f.y-hy)**2 < (f.r+hitR)**2) sliceFruit(f);
   }
 }
 
@@ -619,15 +622,30 @@ canvas.addEventListener('pointerleave',()=>{ if (h1x>0&&h1x<W) { h1x=-1; h1y=-1;
 
 // ─── MediaPipe Hands ─────────────────────────────────────────────────────────
 let handsReady=false;
+
+// Distance mode — far mode uses lower confidence so small/distant hands are detected
+let farMode = false;
+
+function applyHandSettings() {
+  hands.setOptions({
+    maxNumHands:            2,
+    modelComplexity:        1,
+    minDetectionConfidence: farMode ? 0.35 : 0.60,
+    minTrackingConfidence:  farMode ? 0.25 : 0.50,
+  });
+  statusEl.textContent = farMode ? '📡 Far mode ON' : '📷 Near mode';
+}
+
 const hands = new Hands({
   locateFile: f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands/'+f
 });
+applyHandSettings();
 
-hands.setOptions({
-  maxNumHands:       2,
-  modelComplexity:   1,    // best accuracy
-  minDetectionConfidence: 0.75,
-  minTrackingConfidence:  0.65,
+// Toggle button — tap camera preview to switch near/far
+document.getElementById('videoFeed').addEventListener('click', ()=>{
+  farMode = !farMode;
+  applyHandSettings();
+  document.getElementById('videoFeed').classList.toggle('farmode', farMode);
 });
 
 hands.onResults(results=>{
@@ -636,26 +654,35 @@ hands.onResults(results=>{
   h2x=-1; h2y=-1;
 
   if (!results.multiHandLandmarks||results.multiHandLandmarks.length===0) {
-    statusEl.textContent='✋ Show your hand';
+    statusEl.textContent = farMode ? '✋ Show hand (Far mode)' : '✋ Show your hand — or tap preview for Far mode';
     return;
   }
 
-  statusEl.textContent='✅ '+results.multiHandLandmarks.length+' hand(s)';
+  statusEl.textContent='✅ '+results.multiHandLandmarks.length+' hand(s)'+(farMode?' 📡':'');
 
   results.multiHandLandmarks.forEach((lm,i)=>{
-    // Index finger tip only — fastest, least jitter
-    const tip=lm[8];
-    // Mirror X for front camera
-    const rawX=(1-tip.x)*W;
-    const rawY=tip.y*H;
+    // Use palm center (average of wrist+middle_mcp) — much more stable from distance
+    // than index finger tip which is tiny when far away
+    const wrist     = lm[0];
+    const middleMcp = lm[9];
+    const indexTip  = lm[8];
 
+    // Blend: 60% palm center + 40% index tip for good reach + stability
+    const blendX = (wrist.x+middleMcp.x)*0.3 + indexTip.x*0.4;
+    const blendY = (wrist.y+middleMcp.y)*0.3 + indexTip.y*0.4;
+
+    // Mirror X for front camera
+    const rawX = (1 - blendX) * W;
+    const rawY = blendY * H;
+
+    // EMA smoothing — slightly looser in far mode for responsiveness
+    const ema = farMode ? 0.5 : 0.4;
     if (i===0) {
-      // EMA smoothing: new = alpha*raw + (1-alpha)*old
-      h1x = h1x<0 ? rawX : EMA*rawX+(1-EMA)*h1x;
-      h1y = h1y<0 ? rawY : EMA*rawY+(1-EMA)*h1y;
+      h1x = h1x<0 ? rawX : ema*rawX+(1-ema)*h1x;
+      h1y = h1y<0 ? rawY : ema*rawY+(1-ema)*h1y;
     } else {
-      h2x = h2x<0 ? rawX : EMA*rawX+(1-EMA)*h2x;
-      h2y = h2y<0 ? rawY : EMA*rawY+(1-EMA)*h2y;
+      h2x = h2x<0 ? rawX : ema*rawX+(1-ema)*h2x;
+      h2y = h2y<0 ? rawY : ema*rawY+(1-ema)*h2y;
     }
   });
 });
@@ -666,8 +693,7 @@ hands.initialize().catch(()=>{
 });
 
 async function startCamera() {
-  // Use 640×480 — best latency/accuracy balance for mobile MediaPipe
-  // 1280×720 increases detection latency by ~60ms on mobile
+  // 640×480 is the sweet spot — higher res adds latency, lower res loses detail
   const constraints=[
     {facingMode:'user', width:{ideal:640}, height:{ideal:480}},
     {facingMode:'user'},
@@ -677,7 +703,7 @@ async function startCamera() {
     try {
       const stream=await navigator.mediaDevices.getUserMedia({video:c});
       video.srcObject=stream;
-      statusEl.textContent='📷 Camera ready';
+      statusEl.textContent='📷 Ready — tap preview for Far mode';
       const cam=new Camera(video,{
         onFrame: async()=>{ await hands.send({image:video}); },
         width:640, height:480,
