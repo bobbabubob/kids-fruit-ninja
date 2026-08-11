@@ -105,6 +105,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
 <script>
 'use strict';
+
 // ─── Canvas & Resize ────────────────────────────────────────────────────────
 const canvas  = document.getElementById('gameCanvas');
 const ctx     = canvas.getContext('2d', { alpha: false });
@@ -119,7 +120,7 @@ const gameOverScreen = document.getElementById('gameOver');
 const finalScoreEl   = document.getElementById('finalScore');
 
 let W = 1, H = 1;
-let bgGrad = null; // cached background gradient
+let bgGrad = null;
 
 function buildGrad() {
   bgGrad = ctx.createLinearGradient(0, 0, 0, H);
@@ -136,7 +137,6 @@ function resize() {
 }
 resize();
 
-// ResizeObserver is more reliable than resize/orientationchange events
 const ro = new ResizeObserver(() => { setTimeout(resize, 120); });
 ro.observe(document.documentElement);
 
@@ -146,17 +146,16 @@ let fruits=[], particles=[], slashTrail=[], floatingTexts=[];
 let screenShake=0;
 let screenFlash=0, screenFlashColor='#ff0000';
 let slowMode=0;
-let spawnTimer=0, spawnInterval=2200; // ms
+let spawnTimer=0, spawnInterval=2200;
 let comboCount=0, comboTimestamp=0;
 let frameCount=0;
 let lastTime=0, deltaMs=16.67;
 let fpsSmooth=60;
-let fruitsSpawned=0; // minimum 100 before game can end
+let fruitsSpawned=0;
 
 // Hand positions (smoothed via EMA)
 let h1x=-1,h1y=-1, h1lx=-1,h1ly=-1;
 let h2x=-1,h2y=-1, h2lx=-1,h2ly=-1;
-const EMA = 0.4; // lower = smoother but more lag; 0.4 = good balance
 
 // ─── Data ────────────────────────────────────────────────────────────────────
 const NORMAL_FRUITS = [
@@ -200,14 +199,9 @@ function spawnFruit() {
   const x = W * 0.12 + Math.random() * W * 0.76;
   const sf = slowMode > 0 ? 0.45 : 1;
 
-  // Fixed pixel gravity (matches game loop: 0.30 per frame at 60fps)
-  // In landscape H is small (~375px), in portrait H is large (~800px).
-  // We want peak between 15% and 70% from TOP of screen — always visible.
-  // v = sqrt(2 * g * peakFromBottom)
-  // peakFromBottom = H - peakFromTop
-  const g = 0.30; // pixels per frame² at 60fps — same as game loop grav
-  const peakFromTop  = H * 0.15 + Math.random() * H * 0.55; // 15%–70% from top
-  const peakFromBot  = H - peakFromTop;  // distance fruit travels upward
+  const g = 0.30; 
+  const peakFromTop  = H * 0.15 + Math.random() * H * 0.55; 
+  const peakFromBot  = H - peakFromTop;  
   const vy = -Math.sqrt(2 * g * peakFromBot) * sf;
   const vx = (Math.random() - 0.5) * 4 * sf;
 
@@ -219,12 +213,11 @@ function spawnFruit() {
 }
 
 // ─── Particles ───────────────────────────────────────────────────────────────
-// Reusable pool to avoid GC churn
 const POOL_SIZE = 600;
 const pool = Array.from({length:POOL_SIZE}, () => ({active:false}));
 function getParticle() {
   for (let i=0; i<POOL_SIZE; i++) if (!pool[i].active) return pool[i];
-  return pool[0]; // fallback
+  return pool[0]; 
 }
 function emit(x,y,color,count,juice) {
   for (let i=0; i<count; i++) {
@@ -243,12 +236,10 @@ function addText(x,y,text,color) {
   floatingTexts.push({x,y,text,color,life:1,vy:-2.5,scale:1.4});
 }
 
-// ─── Haptic ──────────────────────────────────────────────────────────────────
+// ─── Haptic & FX ─────────────────────────────────────────────────────────────
 function vibrate(pattern) {
   try { navigator.vibrate && navigator.vibrate(pattern); } catch(e) {}
 }
-
-// ─── Screen shake ────────────────────────────────────────────────────────────
 function shake(intensity) { screenShake = intensity; }
 
 // ─── Slice logic ─────────────────────────────────────────────────────────────
@@ -303,22 +294,25 @@ function sliceFruit(f) {
 
 function updateLives() {
   livesEl.textContent = lives<=0 ? '💔' : '❤️'.repeat(Math.min(lives,5));
-  // show progress toward 100 fruits if still in protected phase
   if (fruitsSpawned < 100) {
     fpsEl.textContent = Math.round(fpsSmooth)+'fps  |  🍉 '+fruitsSpawned+'/100';
   }
 }
 
-// ─── Slice detection ─────────────────────────────────────────────────────────
-function checkHand(hx,hy,lx,ly) {
-  if (hx<0||lx<0) return;
-  const dx=hx-lx, dy=hy-ly;
-  if (dx*dx+dy*dy < 16) return; // min movement of 4px
-  // Far mode: much bigger hit zone — hand is small on screen from TV distance
-  const hitR = farMode ? 80 : 28;
+// ─── Dynamic Far/Near Slice Detection ────────────────────────────────────────
+function checkHand(hx, hy, lx, ly) {
+  if (hx < 0 || lx < 0) return;
+  const dx = hx - lx, dy = hy - ly;
+  
+  // Lower movement required for Far mode (2px threshold vs 4px)
+  const minDistSq = farMode ? 4 : 16;
+  if (dx*dx + dy*dy < minDistSq) return; 
+
+  // Generous hit radius for TV viewing distances
+  const hitR = farMode ? 110 : 35;
   for (const f of fruits) {
-    if (f.sliced||f.missed) continue;
-    if ((f.x-hx)**2+(f.y-hy)**2 < (f.r+hitR)**2) sliceFruit(f);
+    if (f.sliced || f.missed) continue;
+    if ((f.x - hx)**2 + (f.y - hy)**2 < (f.r + hitR)**2) sliceFruit(f);
   }
 }
 
@@ -350,7 +344,6 @@ function drawTrail() {
   ctx.save();
   ctx.lineCap='round';
   ctx.lineJoin='round';
-  // single path for performance
   for (let i=1;i<slashTrail.length;i++) {
     const t=i/slashTrail.length;
     ctx.beginPath();
@@ -365,7 +358,6 @@ function drawTrail() {
 }
 
 function drawFruits() {
-  // batch all shadow-off items to minimise state changes
   for (const f of fruits) {
     if (f.opacity<=0) continue;
     ctx.save();
@@ -456,17 +448,15 @@ function drawCursors() {
   ctx.restore();
 }
 
-// ─── Game Loop (delta-time based) ────────────────────────────────────────────
+// ─── Game Loop ───────────────────────────────────────────────────────────────
 function gameLoop(ts) {
   if (!gameRunning) return;
 
-  // Delta time — capped at 50ms to prevent spiral of death on tab focus restore
   deltaMs = Math.min(ts - lastTime, 50);
   lastTime = ts;
-  const dt = deltaMs / 16.667; // normalised: 1.0 = 60fps
+  const dt = deltaMs / 16.667;
   frameCount++;
 
-  // FPS counter (smoothed)
   fpsSmooth = fpsSmooth*0.95 + (1000/deltaMs)*0.05;
   if (frameCount%30===0) {
     fpsEl.textContent = fruitsSpawned < 100
@@ -474,7 +464,6 @@ function gameLoop(ts) {
       : Math.round(fpsSmooth)+'fps';
   }
 
-  // Screen shake offset
   let sx=0, sy=0;
   if (screenShake>0) {
     sx=(Math.random()-0.5)*screenShake;
@@ -486,26 +475,21 @@ function gameLoop(ts) {
 
   drawBg();
 
-  // Spawn — time-based
   spawnTimer += deltaMs;
   if (spawnTimer >= spawnInterval) {
     spawnTimer=0;
     spawnFruit();
     if (score>20 && Math.random()<0.3) spawnFruit();
-    // difficulty: interval shrinks from 2200ms → 600ms
     spawnInterval = Math.max(600, 2200 - score*28);
   }
 
-  // Combo expiry — timestamp based (1.5s window)
   if (comboCount>0 && performance.now()-comboTimestamp > 1500) comboCount=0;
-
   if (slowMode>0) slowMode -= dt;
 
   const grav    = (slowMode>0 ? 0.12 : 0.30) * dt;
   const sfMult  = slowMode>0 ? 0.4 : 1;
   const fadespd = (slowMode>0 ? 0.025 : 0.055) * dt;
 
-  // Update fruits
   for (const f of fruits) {
     if (f.sliced) { f.opacity -= fadespd; f.y += 4*dt; continue; }
     f.x  += f.vx * sfMult * dt;
@@ -513,7 +497,6 @@ function gameLoop(ts) {
     f.y  += f.vy * sfMult * dt;
     f.rot+= f.rotSpeed * dt;
 
-    // Never let fruit go above screen — bounce it back down
     if (f.y < -f.r) { f.y = -f.r; f.vy = Math.abs(f.vy) * 0.5; }
 
     if (f.y > H+80 && !f.sliced && !f.missed && !f.type.isBomb) {
@@ -521,15 +504,12 @@ function gameLoop(ts) {
       lives=Math.max(0,lives-1);
       updateLives();
       shake(5);
-      // Only end game if at least 100 fruits have been spawned
       if (lives===0 && fruitsSpawned>=100){ endGame(); return; }
-      // Give extra life if under 100 fruits to keep game going
       if (lives===0 && fruitsSpawned<100) { lives=1; updateLives(); }
     }
   }
   fruits=fruits.filter(f=>f.opacity>0&&f.y<H+180);
 
-  // Update particle pool
   for (let i=0;i<POOL_SIZE;i++) {
     const p=pool[i];
     if (!p.active) continue;
@@ -537,11 +517,9 @@ function gameLoop(ts) {
     if (p.life<=0) p.active=false;
   }
 
-  // Update floating texts
   for (const t of floatingTexts) { t.y+=t.vy*dt; t.life-=0.028*dt; t.scale=Math.max(0,t.scale-0.02*dt); }
   floatingTexts=floatingTexts.filter(t=>t.life>0);
 
-  // Slash trail — only add point if moved enough (min 6px)
   if (h1x>0) {
     const last=slashTrail[slashTrail.length-1];
     if (!last || (h1x-last.x)**2+(h1y-last.y)**2>36) {
@@ -550,7 +528,6 @@ function gameLoop(ts) {
     }
   } else if (slashTrail.length>0) slashTrail.shift();
 
-  // Slice checks both hands
   checkHand(h1x,h1y,h1lx,h1ly);
   checkHand(h2x,h2y,h2lx,h2ly);
   h1lx=h1x; h1ly=h1y;
@@ -567,7 +544,7 @@ function gameLoop(ts) {
   requestAnimationFrame(gameLoop);
 }
 
-// ─── Game control ────────────────────────────────────────────────────────────
+// ─── Game Control ────────────────────────────────────────────────────────────
 function startGame() {
   score=0; lives=3; fruits=[]; floatingTexts=[]; slashTrail=[];
   h1x=h1y=h1lx=h1ly=h2x=h2y=h2lx=h2ly=-1;
@@ -600,7 +577,6 @@ function endGame() {
 document.getElementById('startBtn').addEventListener('click',startGame);
 document.getElementById('restartBtn').addEventListener('click',startGame);
 
-// Pause game when tab hidden — saves battery
 document.addEventListener('visibilitychange',()=>{
   if (document.hidden) gameRunning=false;
   else if (gameOverScreen.style.display==='none'&&overlay.style.display==='none') {
@@ -610,78 +586,67 @@ document.addEventListener('visibilitychange',()=>{
   }
 });
 
-// Touch fallback — allows mouse/finger dragging to slice if camera fails
 canvas.addEventListener('pointermove', e=>{
   if (!gameRunning) return;
   const r=canvas.getBoundingClientRect();
   const nx=(e.clientX-r.left)*(W/r.width);
   const ny=(e.clientY-r.top)*(H/r.height);
-  // Only use touch if hand tracking is not active
   if (h1x<0) { h1lx=h1x; h1ly=h1y; h1x=nx; h1y=ny; }
 });
 canvas.addEventListener('pointerleave',()=>{ if (h1x>0&&h1x<W) { h1x=-1; h1y=-1; } });
 
-// ─── Tracking: Pose (far) + Hands (near) ────────────────────────────────────
-// Far mode  → MediaPipe POSE  (tracks wrists from 2–4m, built for full body)
-// Near mode → MediaPipe HANDS (accurate finger tracking up close)
-
-let farMode = true;   // default ON for TV casting
-let trackerReady = false;
-let activeTracker = null; // 'pose' | 'hands'
+// ─── Enhanced MediaPipe Far/Near Setup ───────────────────────────────────────
+let farMode = true;   
+let activeTracker = null; 
 let poseInstance = null;
 let handsInstance = null;
 let cameraInstance = null;
 
-// ── shared result handler ─────────────────────────────────────────────────
 function applyTracking(pts) {
-  // pts = [{x,y}, {x,y}] or empty — screen coords already mapped
   h1x = pts[0] ? pts[0].x : -1;
   h1y = pts[0] ? pts[0].y : -1;
   h2x = pts[1] ? pts[1].x : -1;
   h2y = pts[1] ? pts[1].y : -1;
-  trackerReady = true;
 }
 
-// ── POSE handler (far) ───────────────────────────────────────────────────
+// High-Sensitivity Pose Handler for TV Casting
 function onPoseResults(results) {
   if (!results.poseLandmarks) {
-    statusEl.textContent = '🕴️ Show full body in camera';
+    statusEl.textContent = '🕴️ Stand back in camera view';
     h1x = h1y = h2x = h2y = -1;
     return;
   }
   const lm = results.poseLandmarks;
-  // Pose landmark 15 = left wrist, 16 = right wrist (from model's perspective)
-  // Camera is mirrored, so 15=right hand on screen, 16=left hand on screen
-  const lw = lm[15], rw = lm[16];
+  
+  // Prefer index tips (19,20), fallback to wrists (15,16)
+  const lw = (lm[19] && lm[19].visibility > 0.2) ? lm[19] : lm[15];
+  const rw = (lm[20] && lm[20].visibility > 0.2) ? lm[20] : lm[16];
 
   const pts = [];
-  if (lw && lw.visibility > 0.3) {
-    // Mirror X
+  if (lw && lw.visibility > 0.2) {
     pts.push({ x: (1 - lw.x) * W, y: lw.y * H });
   }
-  if (rw && rw.visibility > 0.3) {
+  if (rw && rw.visibility > 0.2) {
     pts.push({ x: (1 - rw.x) * W, y: rw.y * H });
   }
 
   if (pts.length === 0) {
-    statusEl.textContent = '✋ Raise your hands';
+    statusEl.textContent = '✋ Raise hands to slice';
     h1x = h1y = h2x = h2y = -1;
     return;
   }
-  statusEl.textContent = '✅ ' + pts.length + ' hand(s) 📡 Far';
+  statusEl.textContent = '✅ ' + pts.length + ' hand(s) 📡 Far Mode';
   applyTracking(pts);
 }
 
-// ── HANDS handler (near) ─────────────────────────────────────────────────
 function onHandsResults(results) {
   if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
-    statusEl.textContent = '✋ Show your hand';
+    statusEl.textContent = '✋ Show hand close-up';
     h1x = h1y = h2x = h2y = -1;
     return;
   }
-  statusEl.textContent = '✅ ' + results.multiHandLandmarks.length + ' hand(s) 📷 Near';
+  statusEl.textContent = '✅ ' + results.multiHandLandmarks.length + ' hand(s) 📷 Near Mode';
   const pts = results.multiHandLandmarks.map(lm => {
-    // Use index tip (8) + middle tip (12) average — accurate near tracking
     const ix = (lm[8].x + lm[12].x) / 2;
     const iy = (lm[8].y + lm[12].y) / 2;
     return { x: (1 - ix) * W, y: iy * H };
@@ -689,30 +654,27 @@ function onHandsResults(results) {
   applyTracking(pts);
 }
 
-// ── Switch between trackers ──────────────────────────────────────────────
 async function switchTracker() {
   document.getElementById('videoFeed').classList.toggle('farmode', farMode);
 
   if (farMode) {
-    // Init Pose if not done yet
     if (!poseInstance) {
       poseInstance = new Pose({
         locateFile: f => 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f
       });
       poseInstance.setOptions({
-        modelComplexity: 1,
+        modelComplexity: 0, // Lightweight model for distance & high FPS
         smoothLandmarks: true,
         enableSegmentation: false,
-        minDetectionConfidence: 0.4,
-        minTrackingConfidence: 0.3,
+        minDetectionConfidence: 0.25, // Lenient for distant targets
+        minTrackingConfidence: 0.2,
       });
       poseInstance.onResults(onPoseResults);
       await poseInstance.initialize();
     }
     activeTracker = poseInstance;
-    statusEl.textContent = '📡 Far mode — show full body';
+    statusEl.textContent = '📡 Far mode active';
   } else {
-    // Init Hands if not done yet
     if (!handsInstance) {
       handsInstance = new Hands({
         locateFile: f => 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/' + f
@@ -720,24 +682,20 @@ async function switchTracker() {
       handsInstance.setOptions({
         maxNumHands: 2,
         modelComplexity: 1,
-        minDetectionConfidence: 0.55,
-        minTrackingConfidence: 0.45,
+        minDetectionConfidence: 0.5,
+        minTrackingConfidence: 0.4,
       });
       handsInstance.onResults(onHandsResults);
       await handsInstance.initialize();
     }
     activeTracker = handsInstance;
-    statusEl.textContent = '📷 Near mode — show your hands';
+    statusEl.textContent = '📷 Near mode active';
   }
 
-  // Restart camera feed into active tracker
-  if (cameraInstance) {
-    cameraInstance.stop();
-  }
+  if (cameraInstance) cameraInstance.stop();
   await startCamera();
 }
 
-// ── Tap to toggle ────────────────────────────────────────────────────────
 document.getElementById('videoFeed').addEventListener('click', () => {
   farMode = !farMode;
   switchTracker();
@@ -770,27 +728,10 @@ async function startCamera() {
       return;
     } catch(e) { continue; }
   }
-  statusEl.textContent = '❌ No camera — use mouse to slice';
+  statusEl.textContent = '❌ No camera found';
 }
 
-// ── Slice detection (works for both trackers) ────────────────────────────
-// Far mode: bigger hit zone since wrist tracking isn't pixel-perfect
-function checkHand(hx, hy, lx, ly) {
-  if (hx < 0 || lx < 0) return;
-  const dx = hx - lx, dy = hy - ly;
-  if (dx*dx + dy*dy < 16) return;
-  const hitR = farMode ? 90 : 28;
-  for (const f of fruits) {
-    if (f.sliced || f.missed) continue;
-    if ((f.x - hx)**2 + (f.y - hy)**2 < (f.r + hitR)**2) sliceFruit(f);
-  }
-}
-
-// ── Boot: start with Pose (far mode default) ─────────────────────────────
 switchTracker();
-</script>
-</body>
-</html>
 </script>
 </body>
 </html>
