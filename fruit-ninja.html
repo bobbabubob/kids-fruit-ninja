@@ -30,6 +30,12 @@
       background:rgba(0,0,0,0.7);padding:6px 12px;border-radius:20px;
       border:1px solid #107c41;font-weight:bold;
     }
+    #flipBtn{
+      position:fixed;bottom:15px;left:50%;transform:translateX(-50%);
+      z-index:10;background:rgba(0,0,0,0.7);color:#fff;border:1px solid #107c41;
+      border-radius:20px;padding:6px 14px;font-size:0.8rem;font-weight:bold;
+      cursor:pointer;
+    }
     #combo{
       position:fixed;top:15%;left:50%;transform:translate(-50%,-50%);
       color:#ffea00;font-size:clamp(1.5rem,5vw,3rem);font-weight:900;
@@ -61,6 +67,7 @@
 <canvas id="gameCanvas"></canvas>
 <video id="videoFeed" autoplay playsinline muted></video>
 <div id="cameraStatus">🎮 Initializing Motion Sensor…</div>
+<button id="flipBtn">🔄 Mirror: ON</button>
 <div id="ui"><div id="score">🍉 0</div><div id="lives">❤️❤️❤️</div></div>
 <div id="combo"></div>
 
@@ -69,6 +76,9 @@
   <p>
     Stand back 4–6 feet from the screen!<br><br>
     Wave your hands in the air like an Xbox Kinect to slice incoming fruits.<br><br>
+    📱 Prop your phone up facing you, at roughly chest height, with good room lighting.<br>
+    If tracking feels laggy or misses you from far away, tap "Mirror" (bottom) if your
+    movements feel reversed.<br><br>
     🔊 Turn sound up for dynamic audio!
   </p>
   <button id="startBtn" class="btn">🚀 START PLAYING</button>
@@ -173,6 +183,9 @@ let frameCount=0, lastTime=0;
 // Tracking
 let h1x=-1, h1y=-1, h1lx=-1, h1ly=-1;
 let h2x=-1, h2y=-1, h2lx=-1, h2ly=-1;
+let h1MissFrames=0, h2MissFrames=0;
+const MAX_MISS_FRAMES = 12; // hold last known position briefly instead of instantly losing track
+let mirrorMode = true; // most phone selfie cameras need this; toggle if rear/mounted camera
 
 const FRUITS_LIST = [
   {emoji:'🍉',color:'#ff4466',r:44,pts:1},
@@ -353,12 +366,47 @@ document.getElementById('restartBtn').addEventListener('click', startGame);
 
 // ─── Motion Tracking Initialization ─────────────────────────────────────────
 const pose = new Pose({ locateFile: f => 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f });
-pose.setOptions({ modelComplexity: 0, minDetectionConfidence: 0.2, minTrackingConfidence: 0.2 });
+// modelComplexity 1 = "full" model — noticeably better at picking up a small/distant
+// person in frame than complexity 0 ("lite"), at a modest CPU cost most phones handle fine.
+// Confidence thresholds are kept low-ish since a far-away body reads as lower-confidence
+// even when the detection is correct.
+pose.setOptions({ modelComplexity: 1, minDetectionConfidence: 0.3, minTrackingConfidence: 0.3, smoothLandmarks: true });
+
+function updateHand(landmark, isFirst) {
+  const alpha = 0.55; // smoothing factor — lower than before to reduce jitter from a distant, noisier signal
+  const visible = landmark && landmark.visibility > 0.25;
+
+  if (visible) {
+    const rawX = mirrorMode ? (1 - landmark.x) : landmark.x;
+    const targetX = rawX * W, targetY = landmark.y * H;
+    if (isFirst) {
+      h1MissFrames = 0;
+      h1x = h1x < 0 ? targetX : h1x * (1 - alpha) + targetX * alpha;
+      h1y = h1y < 0 ? targetY : h1y * (1 - alpha) + targetY * alpha;
+    } else {
+      h2MissFrames = 0;
+      h2x = h2x < 0 ? targetX : h2x * (1 - alpha) + targetX * alpha;
+      h2y = h2y < 0 ? targetY : h2y * (1 - alpha) + targetY * alpha;
+    }
+  } else {
+    // Don't instantly drop tracking on a single bad frame — at a distance the model
+    // flickers in and out of confidence. Hold the last known position briefly.
+    if (isFirst) {
+      h1MissFrames++;
+      if (h1MissFrames > MAX_MISS_FRAMES) { h1x = -1; h1y = -1; }
+    } else {
+      h2MissFrames++;
+      if (h2MissFrames > MAX_MISS_FRAMES) { h2x = -1; h2y = -1; }
+    }
+  }
+}
 
 pose.onResults(results => {
   if (!results.poseLandmarks) {
-    statusEl.textContent = '🎮 Stand in front of camera';
-    h1x = h1y = h2x = h2y = -1;
+    h1MissFrames++; h2MissFrames++;
+    if (h1MissFrames > MAX_MISS_FRAMES) { h1x = -1; h1y = -1; }
+    if (h2MissFrames > MAX_MISS_FRAMES) { h2x = -1; h2y = -1; }
+    statusEl.textContent = (h1x < 0 && h2x < 0) ? '🎮 Stand in front of camera' : '🟡 Reacquiring…';
     return;
   }
   statusEl.textContent = '🟢 Kinect Motion Lock Active';
@@ -366,25 +414,25 @@ pose.onResults(results => {
   const lw = lm[19] || lm[15];
   const rw = lm[20] || lm[16];
 
-  const alpha = 0.7; // Fast responsive tracking
-  if (lw && lw.visibility > 0.15) {
-    const targetX = (1 - lw.x) * W, targetY = lw.y * H;
-    h1x = h1x < 0 ? targetX : h1x * (1 - alpha) + targetX * alpha;
-    h1y = h1y < 0 ? targetY : h1y * (1 - alpha) + targetY * alpha;
-  } else { h1x = -1; h1y = -1; }
-
-  if (rw && rw.visibility > 0.15) {
-    const targetX = (1 - rw.x) * W, targetY = rw.y * H;
-    h2x = h2x < 0 ? targetX : h2x * (1 - alpha) + targetX * alpha;
-    h2y = h2y < 0 ? targetY : h2y * (1 - alpha) + targetY * alpha;
-  } else { h2x = -1; h2y = -1; }
+  updateHand(lw, true);
+  updateHand(rw, false);
 });
 
+// Request the highest resolution the device's camera can give us. A larger capture frame
+// preserves far more detail on a person standing several feet away, which is the single
+// biggest lever for fixing "works up close, fails from across the room."
 const camera = new Camera(video, {
   onFrame: async () => { await pose.send({ image: video }); },
-  width: 480, height: 360
+  width: 1280, height: 720,
+  facingMode: mirrorMode ? 'user' : 'environment'
 });
 camera.start();
+
+document.getElementById('flipBtn').addEventListener('click', () => {
+  mirrorMode = !mirrorMode;
+  document.getElementById('flipBtn').textContent = '🔄 Mirror: ' + (mirrorMode ? 'ON' : 'OFF');
+  video.style.transform = mirrorMode ? 'scaleX(-1)' : 'scaleX(1)';
+});
 </script>
 </body>
 </html>
