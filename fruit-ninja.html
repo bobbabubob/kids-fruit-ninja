@@ -102,6 +102,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
 <script>
 'use strict';
 // ─── Canvas & Resize ────────────────────────────────────────────────────────
@@ -620,81 +621,129 @@ canvas.addEventListener('pointermove', e=>{
 });
 canvas.addEventListener('pointerleave',()=>{ if (h1x>0&&h1x<W) { h1x=-1; h1y=-1; } });
 
-// ─── MediaPipe Hands ─────────────────────────────────────────────────────────
-let handsReady = false;
-// Start in far mode by default — better for TV casting distance
-let farMode = true;
+// ─── Tracking: Pose (far) + Hands (near) ────────────────────────────────────
+// Far mode  → MediaPipe POSE  (tracks wrists from 2–4m, built for full body)
+// Near mode → MediaPipe HANDS (accurate finger tracking up close)
 
-function applyHandSettings() {
-  hands.setOptions({
-    maxNumHands:            2,
-    modelComplexity:        1,   // always max accuracy
-    minDetectionConfidence: farMode ? 0.20 : 0.55,  // very low for far
-    minTrackingConfidence:  farMode ? 0.15 : 0.45,  // very low for far
-  });
-  document.getElementById('videoFeed').classList.toggle('farmode', farMode);
-  statusEl.textContent = farMode ? '📡 Far mode (tap to switch)' : '📷 Near mode (tap to switch)';
+let farMode = true;   // default ON for TV casting
+let trackerReady = false;
+let activeTracker = null; // 'pose' | 'hands'
+let poseInstance = null;
+let handsInstance = null;
+let cameraInstance = null;
+
+// ── shared result handler ─────────────────────────────────────────────────
+function applyTracking(pts) {
+  // pts = [{x,y}, {x,y}] or empty — screen coords already mapped
+  h1x = pts[0] ? pts[0].x : -1;
+  h1y = pts[0] ? pts[0].y : -1;
+  h2x = pts[1] ? pts[1].x : -1;
+  h2y = pts[1] ? pts[1].y : -1;
+  trackerReady = true;
 }
 
-const hands = new Hands({
-  locateFile: f => 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/' + f
-});
-applyHandSettings();
-
-// Toggle on tap
-document.getElementById('videoFeed').addEventListener('click', () => {
-  farMode = !farMode;
-  applyHandSettings();
-});
-
-hands.onResults(results => {
-  handsReady = true;
-  h1x = -1; h1y = -1;
-  h2x = -1; h2y = -1;
-
-  if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
-    statusEl.textContent = farMode
-      ? '✋ Show your hand (Far mode on)'
-      : '✋ Show your hand — tap preview for Far mode';
+// ── POSE handler (far) ───────────────────────────────────────────────────
+function onPoseResults(results) {
+  if (!results.poseLandmarks) {
+    statusEl.textContent = '🕴️ Show full body in camera';
+    h1x = h1y = h2x = h2y = -1;
     return;
   }
+  const lm = results.poseLandmarks;
+  // Pose landmark 15 = left wrist, 16 = right wrist (from model's perspective)
+  // Camera is mirrored, so 15=right hand on screen, 16=left hand on screen
+  const lw = lm[15], rw = lm[16];
 
-  statusEl.textContent = '✅ ' + results.multiHandLandmarks.length + ' hand(s)' + (farMode ? ' 📡' : '');
+  const pts = [];
+  if (lw && lw.visibility > 0.3) {
+    // Mirror X
+    pts.push({ x: (1 - lw.x) * W, y: lw.y * H });
+  }
+  if (rw && rw.visibility > 0.3) {
+    pts.push({ x: (1 - rw.x) * W, y: rw.y * H });
+  }
 
-  results.multiHandLandmarks.forEach((lm, i) => {
-    // When far away, wrist (lm[0]) is the most reliably detected landmark —
-    // it's a large stable joint. Use wrist as primary pointer.
-    // Blend wrist 70% + index tip 30% so slicing still works but detection is stable.
-    const wrist    = lm[0];
-    const indexTip = lm[8];
-    const midTip   = lm[12];
+  if (pts.length === 0) {
+    statusEl.textContent = '✋ Raise your hands';
+    h1x = h1y = h2x = h2y = -1;
+    return;
+  }
+  statusEl.textContent = '✅ ' + pts.length + ' hand(s) 📡 Far';
+  applyTracking(pts);
+}
 
-    const blendX = wrist.x * 0.70 + (indexTip.x + midTip.x) * 0.15;
-    const blendY = wrist.y * 0.70 + (indexTip.y + midTip.y) * 0.15;
-
-    // Mirror X for front camera
-    const rawX = (1 - blendX) * W;
-    const rawY = blendY * H;
-
-    // NO smoothing in far mode — raw coords are more responsive
-    // Light smoothing in near mode to reduce jitter
-    const ema = farMode ? 0.85 : 0.55;
-    if (i === 0) {
-      h1x = h1x < 0 ? rawX : ema * rawX + (1 - ema) * h1x;
-      h1y = h1y < 0 ? rawY : ema * rawY + (1 - ema) * h1y;
-    } else {
-      h2x = h2x < 0 ? rawX : ema * rawX + (1 - ema) * h2x;
-      h2y = h2y < 0 ? rawY : ema * rawY + (1 - ema) * h2y;
-    }
+// ── HANDS handler (near) ─────────────────────────────────────────────────
+function onHandsResults(results) {
+  if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
+    statusEl.textContent = '✋ Show your hand';
+    h1x = h1y = h2x = h2y = -1;
+    return;
+  }
+  statusEl.textContent = '✅ ' + results.multiHandLandmarks.length + ' hand(s) 📷 Near';
+  const pts = results.multiHandLandmarks.map(lm => {
+    // Use index tip (8) + middle tip (12) average — accurate near tracking
+    const ix = (lm[8].x + lm[12].x) / 2;
+    const iy = (lm[8].y + lm[12].y) / 2;
+    return { x: (1 - ix) * W, y: iy * H };
   });
-});
+  applyTracking(pts);
+}
 
-hands.initialize().catch(() => {
-  statusEl.textContent = '⚠️ Hand model failed — use mouse/touch';
+// ── Switch between trackers ──────────────────────────────────────────────
+async function switchTracker() {
+  document.getElementById('videoFeed').classList.toggle('farmode', farMode);
+
+  if (farMode) {
+    // Init Pose if not done yet
+    if (!poseInstance) {
+      poseInstance = new Pose({
+        locateFile: f => 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f
+      });
+      poseInstance.setOptions({
+        modelComplexity: 1,
+        smoothLandmarks: true,
+        enableSegmentation: false,
+        minDetectionConfidence: 0.4,
+        minTrackingConfidence: 0.3,
+      });
+      poseInstance.onResults(onPoseResults);
+      await poseInstance.initialize();
+    }
+    activeTracker = poseInstance;
+    statusEl.textContent = '📡 Far mode — show full body';
+  } else {
+    // Init Hands if not done yet
+    if (!handsInstance) {
+      handsInstance = new Hands({
+        locateFile: f => 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/' + f
+      });
+      handsInstance.setOptions({
+        maxNumHands: 2,
+        modelComplexity: 1,
+        minDetectionConfidence: 0.55,
+        minTrackingConfidence: 0.45,
+      });
+      handsInstance.onResults(onHandsResults);
+      await handsInstance.initialize();
+    }
+    activeTracker = handsInstance;
+    statusEl.textContent = '📷 Near mode — show your hands';
+  }
+
+  // Restart camera feed into active tracker
+  if (cameraInstance) {
+    cameraInstance.stop();
+  }
+  await startCamera();
+}
+
+// ── Tap to toggle ────────────────────────────────────────────────────────
+document.getElementById('videoFeed').addEventListener('click', () => {
+  farMode = !farMode;
+  switchTracker();
 });
 
 async function startCamera() {
-  // Try highest res first for far detection — more pixels = easier to find small hands
   const constraints = [
     { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
     { facingMode: 'user', width: { ideal: 640 },  height: { ideal: 480 } },
@@ -703,26 +752,45 @@ async function startCamera() {
   ];
   for (const c of constraints) {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: c });
-      video.srcObject = stream;
-      // Get actual track resolution
-      const track = stream.getVideoTracks()[0];
-      const settings = track.getSettings();
-      const camW = settings.width  || 640;
-      const camH = settings.height || 480;
-      statusEl.textContent = '📡 Camera ' + camW + 'x' + camH + ' — Far mode ON';
-      const cam = new Camera(video, {
-        onFrame: async () => { await hands.send({ image: video }); },
+      if (!video.srcObject) {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: c });
+        video.srcObject = stream;
+      }
+      const track = video.srcObject.getVideoTracks()[0];
+      const s = track.getSettings();
+      const camW = s.width || 640, camH = s.height || 480;
+
+      cameraInstance = new Camera(video, {
+        onFrame: async () => {
+          if (activeTracker) await activeTracker.send({ image: video });
+        },
         width: camW, height: camH,
       });
-      cam.start();
+      cameraInstance.start();
       return;
     } catch(e) { continue; }
   }
   statusEl.textContent = '❌ No camera — use mouse to slice';
 }
 
-startCamera();
+// ── Slice detection (works for both trackers) ────────────────────────────
+// Far mode: bigger hit zone since wrist tracking isn't pixel-perfect
+function checkHand(hx, hy, lx, ly) {
+  if (hx < 0 || lx < 0) return;
+  const dx = hx - lx, dy = hy - ly;
+  if (dx*dx + dy*dy < 16) return;
+  const hitR = farMode ? 90 : 28;
+  for (const f of fruits) {
+    if (f.sliced || f.missed) continue;
+    if ((f.x - hx)**2 + (f.y - hy)**2 < (f.r + hitR)**2) sliceFruit(f);
+  }
+}
+
+// ── Boot: start with Pose (far mode default) ─────────────────────────────
+switchTracker();
+</script>
+</body>
+</html>
 </script>
 </body>
 </html>
