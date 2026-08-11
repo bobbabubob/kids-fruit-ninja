@@ -1,57 +1,79 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Motion Fruit Ninja — Long Range Edition</title>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+<title>Fruit Ninja - Motion Edition 🍉</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-html,body{width:100%;height:100%;overflow:hidden;background:#050010;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;touch-action:none}
-#gameCanvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
-#videoFeed{position:fixed;right:12px;bottom:58px;width:150px;height:112px;object-fit:cover;border:2px solid #00ff66;border-radius:12px;z-index:20;opacity:.78;transform:scaleX(-1);background:#111}
-#ui{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:12px 18px;z-index:20;pointer-events:none}
-#score,#lives{font-weight:900;text-shadow:0 0 14px #00ff66}
-#score{font-size:clamp(1.5rem,5vw,2.5rem);color:#fff}
-#lives{font-size:clamp(1.2rem,4vw,2rem);color:#ff4b61}
-#status{position:fixed;left:12px;bottom:12px;z-index:20;color:#fff;background:#000b;padding:7px 12px;border-radius:20px;border:1px solid #00ff66;font-size:.78rem;font-weight:800}
-#calibration{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:21;background:#000b;color:#fff;border:1px solid #00ff66;border-radius:20px;padding:7px 14px;font-weight:800;font-size:.78rem}
-#calibration.ready{color:#00ff66}
-#debugBtn{position:fixed;right:12px;top:62px;z-index:21;background:#000b;color:#fff;border:1px solid #00ff66;border-radius:18px;padding:6px 10px;font-weight:700}
-#combo{position:fixed;top:17%;left:50%;transform:translate(-50%,-50%) scale(.8);z-index:22;color:#ffea00;font-size:clamp(1.6rem,6vw,3rem);font-weight:1000;text-shadow:0 0 25px #ff6600;opacity:0;pointer-events:none;transition:.18s}
-.screen{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;color:#fff;background:radial-gradient(circle,rgba(0,255,102,.18),rgba(5,0,16,.97) 72%)}
-.screen h1{font-size:clamp(2.2rem,9vw,4.8rem);color:#00ff66;text-shadow:0 0 25px #107c41;margin-bottom:12px}
-.screen p{max-width:650px;color:#ddd;line-height:1.55;font-size:clamp(.9rem,2.8vw,1.15rem);margin-bottom:24px}
-.btn{border:0;border-radius:50px;padding:16px 42px;background:linear-gradient(135deg,#107c41,#00ff66);color:#fff;font-size:clamp(1.05rem,3vw,1.5rem);font-weight:1000;box-shadow:0 0 25px #00ff66;cursor:pointer}
-#gameOver{display:none}
-#gameOver h1{color:#ff4166;text-shadow:0 0 25px #f03}
-#finalScore{font-size:2rem;color:#ffea00;margin-bottom:22px}
-#settings{margin-top:15px;color:#aaa;font-size:.8rem}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;background:#050010;overflow:hidden;font-family:'Segoe UI',Arial,sans-serif;touch-action:none}
+  #gameCanvas{display:block;position:fixed;top:0;left:0}
+  #videoFeed{position:fixed;width:160px;height:120px;bottom:15px;right:15px;border-radius:12px;border:3px solid #107c41;opacity:0.85;z-index:10;object-fit:cover;box-shadow:0 0 15px rgba(16,124,65,0.6)}
+  #ui{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:15px 25px;z-index:10;pointer-events:none}
+  #score{color:#fff;font-size:clamp(1.5rem,5vw,2.5rem);font-weight:900;text-shadow:0 0 12px #107c41,0 0 20px #00ff66}
+  #lives{color:#ff4444;font-size:clamp(1.2rem,4vw,2rem);letter-spacing:2px}
+  #cameraStatus{position:fixed;bottom:15px;left:15px;color:#00ff66;font-size:0.85rem;z-index:10;background:rgba(0,0,0,0.7);padding:6px 12px;border-radius:20px;border:1px solid #107c41;font-weight:bold}
+  #flipBtn,#debugBtn,#recalBtn{position:fixed;bottom:15px;z-index:15;background:rgba(0,0,0,0.7);color:#fff;border:1px solid #107c41;border-radius:20px;padding:6px 14px;font-size:0.72rem;font-weight:bold;cursor:pointer}
+  #flipBtn{left:50%;transform:translateX(-50%)}
+  #debugBtn{right:15px}
+  #recalBtn{right:175px}
+  #combo{position:fixed;top:15%;left:50%;transform:translate(-50%,-50%);color:#ffea00;font-size:clamp(1.5rem,5vw,3rem);font-weight:900;z-index:10;pointer-events:none;text-shadow:0 0 20px #ff6600;opacity:0;transition:transform .2s ease-out,opacity .2s;white-space:nowrap}
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:20;color:#fff;text-align:center;padding:20px;background:radial-gradient(circle,rgba(16,124,65,0.3) 0%,rgba(5,0,16,0.95) 80%)}
+  .screen h1{font-size:clamp(2.2rem,8vw,4.5rem);color:#00ff66;text-shadow:0 0 25px #107c41;margin-bottom:10px}
+  .screen p{font-size:clamp(0.9rem,2.5vw,1.15rem);color:#ddd;margin-bottom:25px;max-width:560px;line-height:1.6}
+  .btn{border:none;border-radius:50px;cursor:pointer;color:#fff;font-weight:900;padding:16px 48px;font-size:clamp(1.1rem,3vw,1.6rem);background:linear-gradient(135deg,#107c41,#00ff66);box-shadow:0 0 25px #00ff66;text-shadow:0 2px 4px rgba(0,0,0,.5);transition:transform .1s}
+  .btn:active{transform:scale(.95)}
+  .btnRow{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .smallBtn{border:1px solid #107c41;background:rgba(0,0,0,.4);color:#9f9;border-radius:30px;padding:8px 18px;font-size:.85rem;cursor:pointer;font-weight:700}
+  .smallBtn.active{background:#107c41;color:#fff}
+  #gameOver{display:none}
+  #gameOver h1{color:#ff3366;text-shadow:0 0 25px #ff0033}
+  #finalScore{font-size:clamp(1.5rem,5vw,2.8rem);color:#ffea00;margin-bottom:25px}
+  #calibrateScreen{display:none;position:fixed;inset:0;z-index:19;pointer-events:none;justify-content:center;align-items:flex-start;padding-top:6vh}
+  #calibrateBox{background:rgba(0,0,0,.55);border:1px solid #107c41;border-radius:16px;padding:16px 28px;text-align:center;color:#fff;max-width:90vw}
+  #calibrateBox h2{color:#ffea00;font-size:clamp(1.2rem,4vw,2rem);margin-bottom:6px}
+  #calibrateBox p{font-size:clamp(.8rem,2.2vw,1rem);color:#ddd}
+  #calibCountdown{font-size:clamp(2rem,6vw,3rem);color:#00ff66;font-weight:900}
 </style>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
 <video id="videoFeed" autoplay playsinline muted></video>
+<div id="cameraStatus">🎮 Initializing Motion Sensor…</div>
+<button id="flipBtn">🔄 Mirror: ON</button>
+<button id="debugBtn">🩻 Debug: OFF</button>
+<button id="recalBtn">🎯 Recalibrate</button>
 <div id="ui"><div id="score">🍉 0</div><div id="lives">❤️❤️❤️</div></div>
 <div id="combo"></div>
-<div id="status">📷 Starting camera…</div>
-<div id="calibration">Move both hands — tracking will adapt automatically</div>
-<button id="debugBtn">👁 Preview</button>
+
+<div id="calibrateScreen">
+  <div id="calibrateBox">
+    <h2>🎯 Calibrating your reach</h2>
+    <p>Reach up, down, left and right like you're slicing the corners of the screen.<br>We're mapping YOUR comfortable range to the full screen.</p>
+    <div id="calibCountdown">4</div>
+  </div>
+</div>
 
 <div id="overlay" class="screen">
-<h1>🍉 Motion Ninja</h1>
-<p>
-Stand where the <b>phone camera can see your full upper body</b>. You can cast the game to your TV and play several feet away.<br><br>
-The game uses your wrists, elbows and arm movement. It automatically enlarges the play area for a distant player and predicts short tracking dropouts.
-<br><br>💡 Best results: bright room, phone at chest/head height, camera lens unobstructed.
-</p>
-<button id="startBtn" class="btn">🚀 START PLAYING</button>
-<div id="settings">Long-range tracking • adaptive smoothing • motion prediction</div>
+  <h1>🎮 Motion Ninja</h1>
+  <p>
+    Stand back 4–6 feet from the phone camera, in a well-lit room, phone propped at chest height.<br><br>
+    After you tap Start, you'll get a 4-second <b>calibration</b> — reach toward the four corners like you're
+    slicing them. This maps your real reach to the full screen so cuts land exactly where you swipe.<br><br>
+    If your cursor moves opposite your real hand, tap <b>Mirror</b>.<br><br>
+    🔊 Turn sound up!
+  </p>
+  <div class="btnRow" style="margin-bottom:20px">
+    <button class="smallBtn active" data-q="high">High Quality</button>
+    <button class="smallBtn" data-q="low">Low-End Phone Mode</button>
+  </div>
+  <button id="startBtn" class="btn">🚀 START PLAYING</button>
 </div>
 
 <div id="gameOver" class="screen">
-<h1>GAME OVER 🎉</h1>
-<div id="finalScore"></div>
-<button id="restartBtn" class="btn">🔄 PLAY AGAIN</button>
+  <h1>GREAT JOB! 🎉</h1>
+  <div id="finalScore"></div>
+  <button id="restartBtn" class="btn">🔄 PLAY AGAIN</button>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
@@ -59,415 +81,476 @@ The game uses your wrists, elbows and arm movement. It automatically enlarges th
 <script>
 'use strict';
 
-/* =========================================================
-   LONG-RANGE MOTION FRUIT NINJA
-   Main changes:
-   1. Uses wrist + elbow information instead of relying only
-      on a single wrist landmark.
-   2. Builds a virtual "blade" along each forearm.
-   3. Predicts motion briefly when a wrist disappears.
-   4. Adapts smoothing to movement speed.
-   5. Compensates for portrait/landscape canvas differences.
-   6. Uses time-based physics instead of frame-count physics.
-   7. Adds calibration / automatic player-size scaling.
-   ========================================================= */
-
-const canvas=document.getElementById('gameCanvas');
-const ctx=canvas.getContext('2d',{alpha:false});
-const video=document.getElementById('videoFeed');
-const scoreEl=document.getElementById('score');
-const livesEl=document.getElementById('lives');
-const statusEl=document.getElementById('status');
-const calibrationEl=document.getElementById('calibration');
-const comboEl=document.getElementById('combo');
-
-let W=1,H=1,dpr=1;
-function resize(){
-  dpr=Math.min(window.devicePixelRatio||1,2);
-  W=window.innerWidth; H=window.innerHeight;
-  canvas.width=Math.floor(W*dpr); canvas.height=Math.floor(H*dpr);
-  canvas.style.width=W+'px'; canvas.style.height=H+'px';
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-}
-resize();
-addEventListener('resize',resize);
-
+/* ───────────────────────── Sound (synthesized, no assets) ───────────────────────── */
 class SoundFX{
   constructor(){this.ctx=null}
-  init(){
-    if(!this.ctx)this.ctx=new(window.AudioContext||window.webkitAudioContext)();
-    if(this.ctx.state==='suspended')this.ctx.resume();
-  }
-  tone(a,b,d=.12,type='sine',gain=.25){
+  init(){if(!this.ctx)this.ctx=new(window.AudioContext||window.webkitAudioContext)();if(this.ctx.state==='suspended')this.ctx.resume()}
+  tone(type,f0,f1,dur,g0){
     if(!this.ctx)return;
-    const o=this.ctx.createOscillator(),g=this.ctx.createGain(),t=this.ctx.currentTime;
-    o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(Math.max(25,b),t+d);
-    g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.01,t+d);
-    o.connect(g);g.connect(this.ctx.destination);o.start();o.stop(t+d);
+    const o=this.ctx.createOscillator(),gn=this.ctx.createGain();
+    o.type=type;o.frequency.setValueAtTime(f0,this.ctx.currentTime);
+    if(f1)o.frequency.exponentialRampToValueAtTime(Math.max(f1,1),this.ctx.currentTime+dur);
+    gn.gain.setValueAtTime(g0,this.ctx.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.01,this.ctx.currentTime+dur);
+    o.connect(gn);gn.connect(this.ctx.destination);
+    o.start();o.stop(this.ctx.currentTime+dur);
   }
-  slice(){this.tone(360,45,.13,'triangle',.5)}
-  whoosh(){this.tone(130,330,.09,'sine',.15)}
-  bomb(){this.tone(170,28,.4,'sawtooth',.65)}
-  combo(){this.tone(520,780,.22,'sine',.3)}
+  playSplat(){this.tone('triangle',350,40,0.12,0.6)}
+  playWhoosh(){this.tone('sine',120,280,0.08,0.18)}
+  playBomb(){this.tone('sawtooth',150,30,0.4,0.8)}
+  playTick(){this.tone('square',880,880,0.05,0.25)}
+  playChime(){
+    if(!this.ctx)return;
+    const o=this.ctx.createOscillator(),gn=this.ctx.createGain();
+    o.type='sine';
+    o.frequency.setValueAtTime(523.25,this.ctx.currentTime);
+    o.frequency.setValueAtTime(659.25,this.ctx.currentTime+0.08);
+    o.frequency.setValueAtTime(783.99,this.ctx.currentTime+0.16);
+    gn.gain.setValueAtTime(0.4,this.ctx.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.01,this.ctx.currentTime+0.3);
+    o.connect(gn);gn.connect(this.ctx.destination);
+    o.start();o.stop(this.ctx.currentTime+0.3);
+  }
 }
 const audio=new SoundFX();
 
-let score=0,lives=3,gameRunning=false;
+/* ───────────────────────── Canvas setup (DPI-correct = no blur) ───────────────────────── */
+const canvas=document.getElementById('gameCanvas');
+const ctx=canvas.getContext('2d',{alpha:false});
+const video=document.getElementById('videoFeed');
+const statusEl=document.getElementById('cameraStatus');
+const scoreEl=document.getElementById('score');
+const livesEl=document.getElementById('lives');
+const comboEl=document.getElementById('combo');
+
+let W=1,H=1,DPR=1;
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=window.innerWidth;H=window.innerHeight;
+  canvas.width=Math.round(W*DPR);
+  canvas.height=Math.round(H*DPR);
+  canvas.style.width=W+'px';
+  canvas.style.height=H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.imageSmoothingEnabled=true;
+}
+resize();
+window.addEventListener('resize',()=>setTimeout(resize,150));
+window.addEventListener('orientationchange',()=>setTimeout(resize,300));
+// Some mobile browsers don't fire resize/orientationchange reliably when the
+// address bar shows/hides during rotation — visualViewport catches those too.
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize',()=>setTimeout(resize,150));
+}
+
+/* ───────────────────────── App / game state ───────────────────────── */
+let appState='menu'; // 'menu' | 'calibrating' | 'playing' | 'gameover'
+let score=0,lives=3;
 let fruits=[],particles=[];
-let spawnTimer=0,spawnInterval=1250;
-let combo=0,lastSlice=0;
-let lastFrame=0;
+let screenShake=0;
+let spawnTimer=0,spawnInterval=1500;
+let comboCount=0;
+let lastTime=0;
+let debugMode=false;
+let quality='high';
 
-/* ---------- Tracking ---------- */
-const arms=[
-  {x:-1,y:-1,px:-1,py:-1,vx:0,vy:0,miss:0,visible:false},
-  {x:-1,y:-1,px:-1,py:-1,vx:0,vy:0,miss:0,visible:false}
-];
-
-let mirror=true;
-let playerScale=1;
-let trackingQuality=0;
-let previewVisible=true;
-
-/*
- MediaPipe Pose indices:
- left shoulder 11, right shoulder 12
- left elbow 13, right elbow 14
- left wrist 15, right wrist 16
-
- We deliberately use Pose's wrist landmarks rather than 19/20.
- 19/20 are hand-index/finger landmarks in some pose versions
- and are less stable for this game.
-*/
-const P={
- left:{s:11,e:13,w:15},
- right:{s:12,e:14,w:16}
-};
-
-function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
-function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
-
-function cameraToGame(x,y){
-  /*
-    MediaPipe gives normalized camera coordinates.
-    Map them directly to the actual game viewport.
-    This avoids assuming that the 160x120 preview represents
-    the game dimensions.
-  */
-  return {x:(mirror?1-x:x)*W,y:clamp(y,0,1)*H};
-}
-
-function updateArm(slot, wrist, elbow, shoulder){
-  const wristOK=wrist && (wrist.visibility??1)>0.18;
-  const elbowOK=elbow && (elbow.visibility??1)>0.18;
-
-  if(wristOK){
-    const p=cameraToGame(wrist.x,wrist.y);
-    if(slot.x<0){slot.x=p.x;slot.y=p.y;slot.px=p.x;slot.py=p.y}
-    const dx=p.x-slot.x,dy=p.y-slot.y;
-    const speed=Math.hypot(dx,dy);
-
-    /*
-      Adaptive smoothing:
-      slow movement -> more smoothing
-      fast swing   -> less smoothing
-    */
-    const alpha=clamp(.22+speed/220,.22,.88);
-    slot.x += dx*alpha;
-    slot.y += dy*alpha;
-    slot.vx=slot.x-slot.px;
-    slot.vy=slot.y-slot.py;
-    slot.px=slot.x;
-    slot.py=slot.y;
-    slot.miss=0;
-    slot.visible=true;
-    return;
-  }
-
-  /*
-    If wrist disappears, estimate the hand from the forearm.
-    This is much more useful at distance than immediately
-    deleting the hand marker.
-  */
-  if(elbowOK && shoulder && (shoulder.visibility??1)>0.12 && slot.miss<10){
-    const ex=cameraToGame(elbow.x,elbow.y);
-    const sx=cameraToGame(shoulder.x,shoulder.y);
-    const dx=ex.x-sx.x,dy=ex.y-sy.y;
-    const len=Math.max(1,Math.hypot(dx,dy));
-    const predicted={x:ex.x+(dx/len)*Math.max(45,playerScale*55),
-                     y:ex.y+(dy/len)*Math.max(45,playerScale*55)};
-    slot.x += (predicted.x-slot.x)*.28;
-    slot.y += (predicted.y-slot.y)*.28;
-    slot.px=slot.x;slot.py=slot.y;
-    slot.miss++;
-    slot.visible=true;
-    return;
-  }
-
-  slot.miss++;
-  if(slot.miss>12){
-    slot.visible=false;slot.x=-1;slot.y=-1;
-  }
-}
-
-function processPose(results){
-  const lm=results.poseLandmarks;
-  if(!lm){
-    arms.forEach(a=>{a.miss++;if(a.miss>12){a.visible=false;a.x=-1;a.y=-1}});
-    statusEl.textContent='🟡 Looking for player…';
-    trackingQuality=Math.max(0,trackingQuality-.04);
-    return;
-  }
-
-  updateArm(arms[0],lm[P.left.w],lm[P.left.e],lm[P.left.s]);
-  updateArm(arms[1],lm[P.right.w],lm[P.right.e],lm[P.right.s]);
-
-  const s1=lm[P.left.s],s2=lm[P.right.s];
-  if(s1&&s2){
-    const shoulderWidth=Math.hypot(s1.x-s2.x,s1.y-s2.y);
-    /*
-      A small shoulder width means the player is far away.
-      Increase collision forgiveness automatically.
-    */
-    playerScale=clamp(.55/Math.max(.08,shoulderWidth),.8,2.2);
-  }
-
-  const good=arms.filter(a=>a.visible).length;
-  trackingQuality+=(good?1:-1)*.06;
-  trackingQuality=clamp(trackingQuality,0,1);
-  statusEl.textContent=good===2?'🟢 2-arm motion lock':good===1?'🟢 1-arm motion lock':'🟡 Reacquiring…';
-  calibrationEl.textContent=good?'✋ Tracking active — swing anywhere!':'👤 Step back until your upper body is visible';
-  calibrationEl.classList.toggle('ready',good>0);
-}
-
-/* ---------- Fruits ---------- */
-const TYPES=[
- {e:'🍉',c:'#ff4466',r:45,p:1},
- {e:'🍊',c:'#ff8800',r:40,p:1},
- {e:'🍎',c:'#ee2200',r:40,p:1},
- {e:'🍌',c:'#ffdd00',r:42,p:1},
- {e:'🍍',c:'#ffcc00',r:44,p:1},
- {e:'🍇',c:'#9933cc',r:38,p:1},
- {e:'⭐',c:'#00ff66',r:38,p:3},
- {e:'💎',c:'#00eeff',r:34,p:5},
- {e:'💣',c:'#444',r:38,bomb:true}
+const FRUITS_LIST=[
+  {emoji:'🍉',color:'#ff4466',r:44,pts:1},
+  {emoji:'🍊',color:'#ff8800',r:38,pts:1},
+  {emoji:'🍎',color:'#ee2200',r:38,pts:1},
+  {emoji:'🍌',color:'#ffdd00',r:40,pts:1},
+  {emoji:'🍍',color:'#ffcc00',r:42,pts:1},
+  {emoji:'🍇',color:'#9933cc',r:36,pts:1},
+  {emoji:'⭐',color:'#00ff66',r:36,pts:3,special:'star'},
+  {emoji:'💎',color:'#00eeff',r:32,pts:5,special:'diamond'},
+  {emoji:'💣',color:'#444444',r:36,isBomb:true},
 ];
 
 function spawnFruit(){
-  const type=TYPES[(Math.random()*TYPES.length)|0];
-  const difficulty=clamp(score/100,0,1);
-  const x=W*(.10+Math.random()*.80);
-  const gravity=1050;
-  const targetHeight=H*(.42+Math.random()*.30);
-  const vy=-Math.sqrt(2*gravity*(H-targetHeight));
-  fruits.push({
-    x,y:H+60,vx:(Math.random()-.5)*120,
-    vy,gravity,r:type.r,type,rot:0,opacity:1,sliced:false
-  });
+  const t=FRUITS_LIST[Math.floor(Math.random()*FRUITS_LIST.length)];
+  const x=W*0.15+Math.random()*W*0.70;
+  const vy=-Math.sqrt(2*0.28*(H*0.65+Math.random()*H*0.2));
+  fruits.push({x,y:H+50,vx:(Math.random()-0.5)*3,vy,r:t.r,type:t,rot:0,rotSpd:(Math.random()-0.5)*0.08,sliced:false,opacity:1});
 }
 
 function sliceFruit(f){
   if(f.sliced)return;
   f.sliced=true;
-  if(f.type.bomb){
+  f.splitVx1=(Math.random()-0.5)*4-2; f.splitVy1=-3-Math.random()*2;
+  f.splitVx2=(Math.random()-0.5)*4+2; f.splitVy2=-2-Math.random()*2;
+
+  if(f.type.isBomb){
     lives=Math.max(0,lives-1);
-    livesEl.textContent=lives?'❤️'.repeat(lives):'💔';
-    audio.bomb();
+    livesEl.textContent=lives<=0?'💔':'❤️'.repeat(lives);
+    screenShake=14;
+    audio.playBomb();
+    for(let i=0;i<20;i++)particles.push({x:f.x,y:f.y,vx:(Math.random()-0.5)*14,vy:(Math.random()-0.5)*14,color:'#ff6600',r:5+Math.random()*6,life:1});
     if(lives===0)endGame();
     return;
   }
-  score+=f.type.p;
-  combo=(performance.now()-lastSlice<700)?combo+1:1;
-  lastSlice=performance.now();
-  scoreEl.textContent='🍉 '+score;
-  comboEl.textContent=combo>=3?'🔥 '+combo+'x COMBO!':'';
-  if(combo>=3){
+
+  score+=f.type.pts;
+  comboCount++;
+  if(f.type.special)audio.playChime();else audio.playSplat();
+
+  if(comboCount>=3){
+    comboEl.textContent='🔥 '+comboCount+'x COMBO!';
     comboEl.style.opacity='1';
-    comboEl.style.transform='translate(-50%,-50%) scale(1.15)';
-    audio.combo();
-    setTimeout(()=>{comboEl.style.opacity='0';comboEl.style.transform='translate(-50%,-50%) scale(.8)'},500);
-  }else audio.slice();
-
-  for(let i=0;i<16;i++){
-    particles.push({x:f.x,y:f.y,vx:(Math.random()-.5)*500,vy:(Math.random()-.5)*500,r:3+Math.random()*6,life:1,c:f.type.c});
+    comboEl.style.transform='translate(-50%,-50%) scale(1.2)';
+    setTimeout(()=>{comboEl.style.opacity='0';comboEl.style.transform='translate(-50%,-50%) scale(1)'},800);
   }
+  scoreEl.textContent='🍉 '+score;
+  for(let i=0;i<12;i++)particles.push({x:f.x,y:f.y,vx:(Math.random()-0.5)*10,vy:(Math.random()-0.5)*10,color:f.type.color,r:4+Math.random()*5,life:1});
 }
 
-/* Segment-circle collision. Collision radius automatically
-   grows when the player is farther from the camera. */
-function segmentHit(x1,y1,x2,y2,f){
-  const extra=58*playerScale;
-  const dx=x2-x1,dy=y2-y1;
-  const l2=dx*dx+dy*dy;
-  let t=l2?((f.x-x1)*dx+(f.y-y1)*dy)/l2:0;
-  t=clamp(t,0,1);
-  const qx=x1+t*dx,qy=y1+t*dy;
-  return Math.hypot(f.x-qx,f.y-qy)<f.r+extra;
+/* ───────────────────────── Calibration ─────────────────────────
+   Raw MediaPipe landmarks are normalized 0..1 across the CAMERA'S field of view.
+   A player standing back with arms at a natural swing very rarely reaches the true
+   edges of that FOV, so a naive 0..1 -> 0..W mapping leaves cuts landing in a
+   squeezed middle zone that doesn't match the screen. We fix this the way real
+   motion-control games do: sample the player's actual reach for a few seconds,
+   then map THAT observed range to the full screen. */
+let calib={minX:0.5,maxX:0.5,minY:0.5,maxY:0.5,active:false,startTime:0,duration:4000,lastTick:0};
+const CALIB_DEFAULT_PAD=0.12; // fallback half-range if a hand barely moves during calibration
+
+function startCalibration(){
+  appState='calibrating';
+  calib.minX=1;calib.maxX=0;calib.minY=1;calib.maxY=0;
+  calib.active=true;
+  calib.startTime=performance.now();
+  calib.lastTick=4;
+  document.getElementById('calibrateScreen').style.display='flex';
+  document.getElementById('calibCountdown').textContent='4';
 }
 
-function checkArm(a){
-  if(!a.visible||a.x<0)return;
-  const speed=Math.hypot(a.vx,a.vy);
-  if(speed>28 && Math.random()<.12)audio.whoosh();
+function feedCalibration(nx,ny){
+  if(!calib.active)return;
+  calib.minX=Math.min(calib.minX,nx); calib.maxX=Math.max(calib.maxX,nx);
+  calib.minY=Math.min(calib.minY,ny); calib.maxY=Math.max(calib.maxY,ny);
+}
 
-  /*
-    Use a blade much longer than the point marker.
-    This compensates for the fact that a distant person's
-    hand can move a large distance between camera frames.
-  */
-  const reach=clamp(80+speed*.75,80,260)*playerScale;
-  const len=Math.max(1,speed);
-  const ex=a.x+(a.vx/len)*reach;
-  const ey=a.y+(a.vy/len)*reach;
+function finishCalibration(){
+  calib.active=false;
+  document.getElementById('calibrateScreen').style.display='none';
+  // Guard against degenerate ranges (player barely moved) with a sane minimum spread,
+  // and pad slightly so the true edges of their reach still comfortably hit 0%/100%.
+  const midX=(calib.minX+calib.maxX)/2, midY=(calib.minY+calib.maxY)/2;
+  let halfX=(calib.maxX-calib.minX)/2, halfY=(calib.maxY-calib.minY)/2;
+  if(halfX<CALIB_DEFAULT_PAD)halfX=CALIB_DEFAULT_PAD;
+  if(halfY<CALIB_DEFAULT_PAD)halfY=CALIB_DEFAULT_PAD;
+  const pad=0.15;
+  calib.minX=Math.max(0,midX-halfX*(1+pad)); calib.maxX=Math.min(1,midX+halfX*(1+pad));
+  calib.minY=Math.max(0,midY-halfY*(1+pad)); calib.maxY=Math.min(1,midY+halfY*(1+pad));
+  appState='playing';
+  beginGameplay();
+}
 
+function mapCalibrated(nx,ny){
+  const rangeX=Math.max(0.001,calib.maxX-calib.minX);
+  const rangeY=Math.max(0.001,calib.maxY-calib.minY);
+  const cx=(nx-calib.minX)/rangeX;
+  const cy=(ny-calib.minY)/rangeY;
+  return [Math.max(-0.15,Math.min(1.15,cx))*W, Math.max(-0.15,Math.min(1.15,cy))*H];
+}
+
+/* ───────────────────────── Hand tracking ───────────────────────── */
+function makeHand(){return{x:-1,y:-1,lx:-1,ly:-1,vx:0,vy:0,trail:[],missFrames:0,lastSampleTime:0}}
+const hand1=makeHand(), hand2=makeHand();
+const MAX_MISS_FRAMES=10;
+const TRAIL_LEN=12;
+let mirrorMode=true;
+
+function updateHandFromLandmark(hand,landmark){
+  const visible=landmark&&landmark.visibility>0.25;
+  if(!visible){
+    hand.missFrames++;
+    if(hand.missFrames>MAX_MISS_FRAMES){hand.x=-1;hand.y=-1;hand.trail=[];}
+    return;
+  }
+  const rawX=mirrorMode?(1-landmark.x):landmark.x;
+  const rawY=landmark.y;
+
+  if(calib.active){ feedCalibration(rawX,rawY); }
+
+  const [tx,ty]=mapCalibrated(rawX,rawY);
+  hand.missFrames=0;
+
+  if(hand.x<0){
+    hand.x=tx; hand.y=ty; hand.lastSampleTime=performance.now();
+    return;
+  }
+  const now=performance.now();
+  const dt=Math.max(16,now-hand.lastSampleTime);
+  const newVx=(tx-hand.x)/dt, newVy=(ty-hand.y)/dt;
+  hand.vx=hand.vx*0.4+newVx*0.6;
+  hand.vy=hand.vy*0.4+newVy*0.6;
+  hand.x+=(tx-hand.x)*0.55;
+  hand.y+=(ty-hand.y)*0.55;
+  hand.lastSampleTime=now;
+
+  hand.trail.push({x:hand.x,y:hand.y,t:now});
+  if(hand.trail.length>TRAIL_LEN)hand.trail.shift();
+}
+
+function glideHand(hand,renderDtMs){
+  if(hand.x<0)return;
+  // Between real camera samples, keep gliding briefly on the last known velocity so
+  // motion looks continuous instead of freezing/stepping at the camera's frame rate.
+  hand.x+=hand.vx*renderDtMs*0.4;
+  hand.y+=hand.vy*renderDtMs*0.4;
+  hand.vx*=0.85; hand.vy*=0.85;
+}
+
+function checkSegment(hand){
+  const {x:hx,y:hy,lx,ly}=hand;
+  if(hx<0||lx<0)return;
+  const hitRadius=70;
+  const dist=Math.hypot(hx-lx,hy-ly);
+  if(dist>50&&Math.random()<0.25)audio.playWhoosh();
+  // Swept multi-sample check: for fast swipes the straight last->current segment can
+  // skip past a fruit entirely between frames, so we sample several points along it.
+  const steps=Math.max(1,Math.min(6,Math.round(dist/40)));
   for(const f of fruits){
-    if(!f.sliced && segmentHit(a.x,a.y,ex,ey,f))sliceFruit(f);
+    if(f.sliced)continue;
+    let hit=false;
+    for(let i=0;i<=steps&&!hit;i++){
+      const t=steps===0?0:i/steps;
+      const px=lx+t*(hx-lx), py=ly+t*(hy-ly);
+      const d2=(f.x-px)**2+(f.y-py)**2;
+      if(d2<(f.r+hitRadius)**2)hit=true;
+    }
+    if(hit)sliceFruit(f);
   }
 }
 
-/* ---------- Render ---------- */
-function drawArm(a){
-  if(!a.visible)return;
-  const speed=Math.hypot(a.vx,a.vy);
-  const reach=clamp(80+speed*.75,80,260)*playerScale;
-  const len=Math.max(1,speed);
-  const ex=a.x+(a.vx/len)*reach;
-  const ey=a.y+(a.vy/len)*reach;
-
+/* ───────────────────────── Render helpers ───────────────────────── */
+function drawTrail(hand,color){
+  if(hand.trail.length<2)return;
   ctx.save();
-  ctx.globalAlpha=.9;
-  ctx.strokeStyle='#00ff66';
-  ctx.shadowColor='#00ff66';
-  ctx.shadowBlur=22;
-  ctx.lineWidth=5;
-  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(ex,ey);ctx.stroke();
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(a.x,a.y,9,0,Math.PI*2);ctx.fill();
+  const now=performance.now();
+  for(let i=1;i<hand.trail.length;i++){
+    const p0=hand.trail[i-1],p1=hand.trail[i];
+    const age=(now-p1.t)/260;
+    const alpha=Math.max(0,1-age)*(i/hand.trail.length);
+    if(alpha<=0)continue;
+    ctx.strokeStyle=color;
+    ctx.globalAlpha=alpha*0.85;
+    ctx.lineWidth=(i/hand.trail.length)*14+2;
+    ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.moveTo(p0.x,p0.y);
+    ctx.lineTo(p1.x,p1.y);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
-function loop(ts){
-  if(!gameRunning)return;
-  const dt=Math.min((ts-lastFrame)/1000,.033);
-  lastFrame=ts;
+function drawCalibrationOverlay(){
+  ctx.save();
+  const x0=calib.minX*W, x1=calib.maxX*W, y0=calib.minY*H, y1=calib.maxY*H;
+  ctx.strokeStyle='#00ff66'; ctx.lineWidth=3; ctx.setLineDash([10,8]);
+  ctx.strokeRect(Math.min(x0,x1),Math.min(y0,y1),Math.abs(x1-x0),Math.abs(y1-y0));
+  ctx.setLineDash([]);
+  ctx.restore();
+}
 
-  ctx.fillStyle='#050010';ctx.fillRect(0,0,W,H);
+/* ───────────────────────── Main loop (always running) ───────────────────────── */
+function gameLoop(ts){
+  const dt=Math.min((ts-(lastTime||ts))/16.67,2.5);
+  const renderDtMs=ts-(lastTime||ts);
+  lastTime=ts;
 
-  spawnTimer+=dt*1000;
-  const interval=Math.max(650,spawnInterval-score*2.5);
-  if(spawnTimer>=interval){
-    spawnTimer=0;spawnFruit();
-    if(score>12&&Math.random()<.28)spawnFruit();
+  ctx.save();
+  if(screenShake>0){
+    const sx=(Math.random()-0.5)*screenShake, sy=(Math.random()-0.5)*screenShake;
+    ctx.translate(sx,sy);
+    screenShake*=0.9;
+    if(screenShake<0.5)screenShake=0;
+  }
+  ctx.fillStyle='#050010';
+  ctx.fillRect(-20,-20,W+40,H+40);
+
+  glideHand(hand1,renderDtMs);
+  glideHand(hand2,renderDtMs);
+
+  if(appState==='calibrating'){
+    const elapsed=performance.now()-calib.startTime;
+    const remaining=Math.max(0,calib.duration-elapsed);
+    const tick=Math.ceil(remaining/1000);
+    if(tick!==calib.lastTick&&tick>=0){
+      calib.lastTick=tick;
+      document.getElementById('calibCountdown').textContent=tick>0?tick:'GO!';
+      if(tick>0)audio.playTick();
+    }
+    drawCalibrationOverlay();
+    for(const [hand,glow] of [[hand1,'#00ff66'],[hand2,'#00d4ff']]){
+      if(hand.x<0)continue;
+      ctx.save();
+      ctx.shadowColor=glow;ctx.shadowBlur=18;ctx.strokeStyle=glow;ctx.lineWidth=4;
+      ctx.beginPath();ctx.arc(hand.x,hand.y,22,0,Math.PI*2);ctx.stroke();
+      ctx.restore();
+    }
+    if(elapsed>=calib.duration)finishCalibration();
   }
 
-  for(const f of fruits){
-    if(!f.sliced){
-      f.x+=f.vx*dt; f.vy+=f.gravity*dt; f.y+=f.vy*dt; f.rot+=dt*2;
-    }else f.opacity-=dt*3;
-    if(f.opacity>0){
-      ctx.save();ctx.globalAlpha=f.opacity;ctx.translate(f.x,f.y);ctx.rotate(f.rot);
-      ctx.font=(f.r*1.35)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillText(f.type.e,0,0);ctx.restore();
+  if(appState==='playing'){
+    spawnTimer+=16.67*dt;
+    if(spawnTimer>=spawnInterval){
+      spawnTimer=0;
+      spawnFruit();
+      if(score>10&&Math.random()<0.3)spawnFruit();
+    }
+
+    for(const f of fruits){
+      if(!f.sliced){
+        f.x+=f.vx*dt; f.vy+=0.28*dt; f.y+=f.vy*dt; f.rot+=f.rotSpd*dt;
+        ctx.save();
+        ctx.translate(f.x,f.y); ctx.rotate(f.rot);
+        ctx.font=(f.r*1.3)+'px sans-serif';
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(f.type.emoji,0,0);
+        ctx.restore();
+      }else{
+        f.opacity-=0.09*dt;
+        if(f.opacity>0&&!f.type.isBomb){
+          f.splitOffset=(f.splitOffset||0)+1*dt;
+          for(const [vx,vy,dir] of [[f.splitVx1,f.splitVy1,-1],[f.splitVx2,f.splitVy2,1]]){
+            ctx.save();
+            ctx.globalAlpha=Math.max(0,f.opacity);
+            const ox=f.x+vx*f.splitOffset*2, oy=f.y+vy*f.splitOffset*2+f.splitOffset*f.splitOffset*0.5;
+            ctx.translate(ox,oy);
+            ctx.rotate(f.rot+dir*f.splitOffset*0.15);
+            ctx.beginPath(); ctx.rect(dir*-f.r,-f.r,f.r,f.r*2); ctx.clip();
+            ctx.font=(f.r*1.3)+'px sans-serif';
+            ctx.textAlign='center';ctx.textBaseline='middle';
+            ctx.fillText(f.type.emoji,0,0);
+            ctx.restore();
+          }
+        }
+      }
+    }
+    fruits=fruits.filter(f=>(f.opacity>0)&&f.y<H+100&&f.y>-200);
+
+    for(const p of particles){
+      p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=0.15*dt;p.life-=0.035*dt;
+      ctx.globalAlpha=Math.max(0,p.life);
+      ctx.fillStyle=p.color;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    particles=particles.filter(p=>p.life>0);
+
+    checkSegment(hand1);
+    checkSegment(hand2);
+  }
+
+  hand1.lx=hand1.x; hand1.ly=hand1.y;
+  hand2.lx=hand2.x; hand2.ly=hand2.y;
+
+  if(appState==='playing'){
+    drawTrail(hand1,'#00ff66');
+    drawTrail(hand2,'#00d4ff');
+    for(const [hand,glow] of [[hand1,'#00ff66'],[hand2,'#00d4ff']]){
+      if(hand.x<0)continue;
+      ctx.save();
+      ctx.shadowColor=glow;ctx.shadowBlur=18;ctx.strokeStyle=glow;ctx.lineWidth=4;
+      ctx.beginPath();ctx.arc(hand.x,hand.y,22,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle='#ffffff';
+      ctx.beginPath();ctx.arc(hand.x,hand.y,7,0,Math.PI*2);ctx.fill();
+      ctx.restore();
     }
   }
-  fruits=fruits.filter(f=>f.opacity>0&&f.y<H+120);
 
-  for(const p of particles){
-    p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;p.life-=dt*2.2;
-    ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.c;
-    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+  if(debugMode){
+    ctx.save();
+    ctx.fillStyle='#0f0';ctx.font='13px monospace';ctx.textAlign='left';
+    ctx.fillText('state:'+appState+' DPR:'+DPR.toFixed(2)+' canvas:'+canvas.width+'x'+canvas.height,10,H-90);
+    ctx.fillText('hand1 miss:'+hand1.missFrames+' hand2 miss:'+hand2.missFrames,10,H-70);
+    ctx.fillText('calib x:['+calib.minX.toFixed(2)+','+calib.maxX.toFixed(2)+'] y:['+calib.minY.toFixed(2)+','+calib.maxY.toFixed(2)+']',10,H-50);
+    ctx.fillText('fruits:'+fruits.length+' particles:'+particles.length,10,H-30);
+    ctx.restore();
   }
-  ctx.globalAlpha=1;particles=particles.filter(p=>p.life>0);
 
-  arms.forEach(checkArm);
-  arms.forEach(drawArm);
-  requestAnimationFrame(loop);
+  ctx.restore();
+  requestAnimationFrame(gameLoop);
 }
+requestAnimationFrame(gameLoop);
 
-/* ---------- Game ---------- */
-function startGame(){
-  audio.init();score=0;lives=3;combo=0;fruits=[];particles=[];spawnTimer=0;
-  scoreEl.textContent='🍉 0';livesEl.textContent='❤️❤️❤️';
-  document.getElementById('overlay').style.display='none';
+/* ───────────────────────── Game control ───────────────────────── */
+function beginGameplay(){
+  score=0;lives=3;fruits=[];particles=[];comboCount=0;
+  hand1.trail=[];hand2.trail=[];
+  scoreEl.textContent='🍉 0';
+  livesEl.textContent='❤️❤️❤️';
   document.getElementById('gameOver').style.display='none';
-  gameRunning=true;lastFrame=performance.now();
-  requestAnimationFrame(loop);
 }
 function endGame(){
-  gameRunning=false;
+  appState='gameover';
   document.getElementById('finalScore').textContent='Final Score: '+score+' 🍉';
   document.getElementById('gameOver').style.display='flex';
 }
-document.getElementById('startBtn').onclick=startGame;
-document.getElementById('restartBtn').onclick=startGame;
-document.getElementById('debugBtn').onclick=()=>{
-  previewVisible=!previewVisible;
-  video.style.display=previewVisible?'block':'none';
-};
+document.getElementById('startBtn').addEventListener('click',()=>{
+  audio.init();
+  document.getElementById('overlay').style.display='none';
+  startCalibration();
+});
+document.getElementById('restartBtn').addEventListener('click',()=>{
+  document.getElementById('gameOver').style.display='none';
+  startCalibration();
+});
+document.getElementById('recalBtn').addEventListener('click',()=>{
+  if(appState==='calibrating')return;
+  startCalibration();
+});
+document.getElementById('flipBtn').addEventListener('click',()=>{
+  mirrorMode=!mirrorMode;
+  document.getElementById('flipBtn').textContent='🔄 Mirror: '+(mirrorMode?'ON':'OFF');
+});
+document.getElementById('debugBtn').addEventListener('click',()=>{
+  debugMode=!debugMode;
+  document.getElementById('debugBtn').textContent='🩻 Debug: '+(debugMode?'ON':'OFF');
+});
+document.querySelectorAll('.smallBtn[data-q]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.smallBtn[data-q]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    quality=btn.dataset.q;
+    applyPoseOptions();
+  });
+});
 
-/* ---------- MediaPipe ---------- */
+/* ───────────────────────── Motion tracking init ───────────────────────── */
 const pose=new Pose({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/pose/'+f});
-pose.setOptions({
-  modelComplexity:1,
-  smoothLandmarks:true,
-  enableSegmentation:false,
-  minDetectionConfidence:.20,
-  minTrackingConfidence:.20
-});
-pose.onResults(processPose);
 
-let camera;
-async function startCamera(){
-  try{
-    camera=new Camera(video,{
-      onFrame:async()=>{if(video.readyState>=2)await pose.send({image:video})},
-      width:1280,height:720
-    });
-    await camera.start();
-    statusEl.textContent='🟢 Camera ready — looking for player';
-  }catch(err){
-    console.error(err);
-    statusEl.textContent='🔴 Camera permission/error';
+function applyPoseOptions(){
+  if(quality==='high'){
+    pose.setOptions({modelComplexity:1,minDetectionConfidence:0.3,minTrackingConfidence:0.3,smoothLandmarks:true});
+  }else{
+    pose.setOptions({modelComplexity:0,minDetectionConfidence:0.35,minTrackingConfidence:0.35,smoothLandmarks:true});
   }
 }
+applyPoseOptions();
 
-/* Request camera ourselves first so Safari/iPhone behaves better.
-   Camera utility then receives the active video stream. */
-async function init(){
-  try{
-    const stream=await navigator.mediaDevices.getUserMedia({
-      video:{
-        facingMode:'user',
-        width:{ideal:1280,max:1920},
-        height:{ideal:720,max:1080},
-        frameRate:{ideal:30,max:30}
-      },
-      audio:false
-    });
-    video.srcObject=stream;
-    await video.play();
-    statusEl.textContent='🟢 Camera connected';
-    /*
-      Feed frames directly to Pose. This avoids CameraUtils changing
-      camera constraints behind the scenes.
-    */
-    const tick=async()=>{
-      if(video.readyState>=2){
-        try{await pose.send({image:video})}catch(e){}
-      }
-      requestAnimationFrame(tick);
-    };
-    tick();
-  }catch(err){
-    console.error(err);
-    statusEl.textContent='🔴 Allow camera access and reload';
+pose.onResults(results=>{
+  if(!results.poseLandmarks){
+    hand1.missFrames++; hand2.missFrames++;
+    if(hand1.missFrames>MAX_MISS_FRAMES){hand1.x=-1;hand1.y=-1;hand1.trail=[];}
+    if(hand2.missFrames>MAX_MISS_FRAMES){hand2.x=-1;hand2.y=-1;hand2.trail=[];}
+    statusEl.textContent=(hand1.x<0&&hand2.x<0)?'🎮 Stand in front of camera':'🟡 Reacquiring…';
+    return;
   }
-}
-init();
-
-/* Re-acquire camera if page becomes visible again after casting. */
-document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden && video.srcObject)video.play().catch(()=>{});
+  statusEl.textContent='🟢 Motion Lock Active';
+  const lm=results.poseLandmarks;
+  updateHandFromLandmark(hand1, lm[19]||lm[15]);
+  updateHandFromLandmark(hand2, lm[20]||lm[16]);
 });
+
+const camera=new Camera(video,{
+  onFrame:async()=>{await pose.send({image:video})},
+  width:1280,height:720,
+  facingMode:'user'
+});
+camera.start().catch(()=>{statusEl.textContent='⚠️ Camera failed to start — check permissions';});
 </script>
 </body>
 </html>
