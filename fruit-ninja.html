@@ -1,86 +1,57 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
-  <title>Fruit Ninja - Xbox Motion Edition 🍉</title>
-  <style>
-    *{margin:0;padding:0;box-sizing:border-box}
-    html,body{
-      width:100%;height:100%;
-      background:#050010;overflow:hidden;
-      font-family:'Segoe UI',Arial,sans-serif;touch-action:none;
-    }
-    #gameCanvas{display:block;position:fixed;top:0;left:0;width:100vw;height:100vh}
-    #videoFeed{
-      position:fixed;width:160px;height:120px;bottom:15px;right:15px;
-      border-radius:12px;border:3px solid #107c41;opacity:0.85;z-index:10;
-      transform:scaleX(-1);object-fit:cover;box-shadow:0 0 15px rgba(16,124,65,0.6);
-    }
-    #ui{
-      position:fixed;top:0;left:0;right:0;display:flex;
-      justify-content:space-between;align-items:center;
-      padding:15px 25px;z-index:10;pointer-events:none;
-    }
-    #score{color:#fff;font-size:clamp(1.5rem,5vw,2.5rem);font-weight:900;text-shadow:0 0 12px #107c41, 0 0 20px #00ff66}
-    #lives{color:#ff4444;font-size:clamp(1.2rem,4vw,2rem);letter-spacing:2px}
-    #cameraStatus{
-      position:fixed;bottom:15px;left:15px;
-      color:#00ff66;font-size:0.85rem;z-index:10;
-      background:rgba(0,0,0,0.7);padding:6px 12px;border-radius:20px;
-      border:1px solid #107c41;font-weight:bold;
-    }
-    #flipBtn{
-      position:fixed;bottom:15px;left:50%;transform:translateX(-50%);
-      z-index:10;background:rgba(0,0,0,0.7);color:#fff;border:1px solid #107c41;
-      border-radius:20px;padding:6px 14px;font-size:0.8rem;font-weight:bold;
-      cursor:pointer;
-    }
-    #combo{
-      position:fixed;top:15%;left:50%;transform:translate(-50%,-50%);
-      color:#ffea00;font-size:clamp(1.5rem,5vw,3rem);font-weight:900;
-      z-index:10;pointer-events:none;text-shadow:0 0 20px #ff6600;
-      opacity:0;transition:transform 0.2s ease-out, opacity 0.2s;white-space:nowrap;
-    }
-    .screen{
-      position:fixed;inset:0;display:flex;flex-direction:column;
-      align-items:center;justify-content:center;z-index:20;
-      color:#fff;text-align:center;padding:20px;
-      background:radial-gradient(circle, rgba(16,124,65,0.3) 0%, rgba(5,0,16,0.95) 80%);
-    }
-    .screen h1{font-size:clamp(2.2rem,8vw,4.5rem);color:#00ff66;text-shadow:0 0 25px #107c41;margin-bottom:10px}
-    .screen p{font-size:clamp(0.9rem,2.5vw,1.2rem);color:#ddd;margin-bottom:25px;max-width:550px;line-height:1.6}
-    .btn{
-      border:none;border-radius:50px;cursor:pointer;color:#fff;font-weight:900;
-      padding:16px 48px;font-size:clamp(1.1rem,3vw,1.6rem);
-      background:linear-gradient(135deg,#107c41,#00ff66);
-      box-shadow:0 0 25px #00ff66;text-shadow:0 2px 4px rgba(0,0,0,0.5);
-      transition:transform 0.1s;
-    }
-    .btn:active{transform:scale(0.95)}
-    #gameOver{display:none}
-    #gameOver h1{color:#ff3366;text-shadow:0 0 25px #ff0033}
-    #finalScore{font-size:clamp(1.5rem,5vw,2.8rem);color:#ffea00;margin-bottom:25px}
-  </style>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+<title>Fruit Ninja - Motion Edition 🍉</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;background:#050010;overflow:hidden;font-family:'Segoe UI',Arial,sans-serif;touch-action:none}
+  #gameCanvas{display:block;position:fixed;top:0;left:0}
+  #videoFeed{position:fixed;width:160px;height:120px;bottom:15px;right:15px;border-radius:12px;border:3px solid #107c41;opacity:0.85;z-index:10;object-fit:cover;box-shadow:0 0 15px rgba(16,124,65,0.6)}
+  #ui{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:15px 25px;z-index:10;pointer-events:none}
+  #score{color:#fff;font-size:clamp(1.5rem,5vw,2.5rem);font-weight:900;text-shadow:0 0 12px #107c41,0 0 20px #00ff66}
+  #lives{color:#ff4444;font-size:clamp(1.2rem,4vw,2rem);letter-spacing:2px}
+  #cameraStatus{position:fixed;bottom:15px;left:15px;color:#00ff66;font-size:0.85rem;z-index:10;background:rgba(0,0,0,0.7);padding:6px 12px;border-radius:20px;border:1px solid #107c41;font-weight:bold}
+  #flipBtn,#debugBtn{position:fixed;bottom:15px;z-index:10;background:rgba(0,0,0,0.7);color:#fff;border:1px solid #107c41;border-radius:20px;padding:6px 14px;font-size:0.75rem;font-weight:bold;cursor:pointer}
+  #flipBtn{left:50%;transform:translateX(-50%)}
+  #debugBtn{right:190px}
+  #combo{position:fixed;top:15%;left:50%;transform:translate(-50%,-50%);color:#ffea00;font-size:clamp(1.5rem,5vw,3rem);font-weight:900;z-index:10;pointer-events:none;text-shadow:0 0 20px #ff6600;opacity:0;transition:transform .2s ease-out,opacity .2s;white-space:nowrap}
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:20;color:#fff;text-align:center;padding:20px;background:radial-gradient(circle,rgba(16,124,65,0.3) 0%,rgba(5,0,16,0.95) 80%)}
+  .screen h1{font-size:clamp(2.2rem,8vw,4.5rem);color:#00ff66;text-shadow:0 0 25px #107c41;margin-bottom:10px}
+  .screen p{font-size:clamp(0.9rem,2.5vw,1.15rem);color:#ddd;margin-bottom:25px;max-width:560px;line-height:1.6}
+  .btn{border:none;border-radius:50px;cursor:pointer;color:#fff;font-weight:900;padding:16px 48px;font-size:clamp(1.1rem,3vw,1.6rem);background:linear-gradient(135deg,#107c41,#00ff66);box-shadow:0 0 25px #00ff66;text-shadow:0 2px 4px rgba(0,0,0,.5);transition:transform .1s}
+  .btn:active{transform:scale(.95)}
+  .btnRow{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .smallBtn{border:1px solid #107c41;background:rgba(0,0,0,.4);color:#9f9;border-radius:30px;padding:8px 18px;font-size:.85rem;cursor:pointer;font-weight:700}
+  .smallBtn.active{background:#107c41;color:#fff}
+  #gameOver{display:none}
+  #gameOver h1{color:#ff3366;text-shadow:0 0 25px #ff0033}
+  #finalScore{font-size:clamp(1.5rem,5vw,2.8rem);color:#ffea00;margin-bottom:25px}
+</style>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
 <video id="videoFeed" autoplay playsinline muted></video>
 <div id="cameraStatus">🎮 Initializing Motion Sensor…</div>
 <button id="flipBtn">🔄 Mirror: ON</button>
+<button id="debugBtn">🩻 Debug: OFF</button>
 <div id="ui"><div id="score">🍉 0</div><div id="lives">❤️❤️❤️</div></div>
 <div id="combo"></div>
 
 <div id="overlay" class="screen">
   <h1>🎮 Motion Ninja</h1>
   <p>
-    Stand back 4–6 feet from the screen!<br><br>
-    Wave your hands in the air like an Xbox Kinect to slice incoming fruits.<br><br>
-    📱 Prop your phone up facing you, at roughly chest height, with good room lighting.<br>
-    If tracking feels laggy or misses you from far away, tap "Mirror" (bottom) if your
-    movements feel reversed.<br><br>
+    Stand back 4–6 feet from the phone camera, in a well-lit room.<br><br>
+    Wave your hands like a blade to slice incoming fruit — avoid the 💣 bombs.<br><br>
+    Prop the phone up facing you at roughly chest height. If your on-screen cursor moves
+    opposite to your real hand, tap <b>Mirror</b> to flip it.<br><br>
     🔊 Turn sound up for dynamic audio!
   </p>
+  <div class="btnRow" style="margin-bottom:20px">
+    <button class="smallBtn active" data-q="high">High Quality</button>
+    <button class="smallBtn" data-q="low">Low-End Phone Mode</button>
+  </div>
   <button id="startBtn" class="btn">🚀 START PLAYING</button>
 </div>
 
@@ -95,99 +66,75 @@
 <script>
 'use strict';
 
-// ─── Sound System (Synthesized Web Audio API) ────────────────────────────────
-class SoundFX {
-  constructor() {
-    this.ctx = null;
+/* ───────────────────────── Sound (synthesized, no assets) ───────────────────────── */
+class SoundFX{
+  constructor(){this.ctx=null}
+  init(){if(!this.ctx)this.ctx=new(window.AudioContext||window.webkitAudioContext)();if(this.ctx.state==='suspended')this.ctx.resume()}
+  tone(type,f0,f1,dur,g0){
+    if(!this.ctx)return;
+    const o=this.ctx.createOscillator(),gn=this.ctx.createGain();
+    o.type=type;o.frequency.setValueAtTime(f0,this.ctx.currentTime);
+    if(f1)o.frequency.exponentialRampToValueAtTime(Math.max(f1,1),this.ctx.currentTime+dur);
+    gn.gain.setValueAtTime(g0,this.ctx.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.01,this.ctx.currentTime+dur);
+    o.connect(gn);gn.connect(this.ctx.destination);
+    o.start();o.stop(this.ctx.currentTime+dur);
   }
-  init() {
-    if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    if (this.ctx.state === 'suspended') this.ctx.resume();
-  }
-  playSplat() {
-    if (!this.ctx) return;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(350, this.ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(40, this.ctx.currentTime + 0.12);
-    gain.gain.setValueAtTime(0.6, this.ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.12);
-    osc.connect(gain); gain.connect(this.ctx.destination);
-    osc.start(); osc.stop(this.ctx.currentTime + 0.12);
-  }
-  playWhoosh() {
-    if (!this.ctx) return;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(120, this.ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(280, this.ctx.currentTime + 0.08);
-    gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.08);
-    osc.connect(gain); gain.connect(this.ctx.destination);
-    osc.start(); osc.stop(this.ctx.currentTime + 0.08);
-  }
-  playBomb() {
-    if (!this.ctx) return;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(150, this.ctx.currentTime);
-    osc.frequency.linearRampToValueAtTime(30, this.ctx.currentTime + 0.4);
-    gain.gain.setValueAtTime(0.8, this.ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.4);
-    osc.connect(gain); gain.connect(this.ctx.destination);
-    osc.start(); osc.stop(this.ctx.currentTime + 0.4);
-  }
-  playChime() {
-    if (!this.ctx) return;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(523.25, this.ctx.currentTime); // C5
-    osc.frequency.setValueAtTime(659.25, this.ctx.currentTime + 0.08); // E5
-    osc.frequency.setValueAtTime(783.99, this.ctx.currentTime + 0.16); // G5
-    gain.gain.setValueAtTime(0.4, this.ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
-    osc.connect(gain); gain.connect(this.ctx.destination);
-    osc.start(); osc.stop(this.ctx.currentTime + 0.3);
+  playSplat(){this.tone('triangle',350,40,0.12,0.6)}
+  playWhoosh(){this.tone('sine',120,280,0.08,0.18)}
+  playBomb(){this.tone('sawtooth',150,30,0.4,0.8)}
+  playChime(){
+    if(!this.ctx)return;
+    const o=this.ctx.createOscillator(),gn=this.ctx.createGain();
+    o.type='sine';
+    o.frequency.setValueAtTime(523.25,this.ctx.currentTime);
+    o.frequency.setValueAtTime(659.25,this.ctx.currentTime+0.08);
+    o.frequency.setValueAtTime(783.99,this.ctx.currentTime+0.16);
+    gn.gain.setValueAtTime(0.4,this.ctx.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.01,this.ctx.currentTime+0.3);
+    o.connect(gn);gn.connect(this.ctx.destination);
+    o.start();o.stop(this.ctx.currentTime+0.3);
   }
 }
-const audio = new SoundFX();
+const audio=new SoundFX();
 
-// ─── Setup & Engine ──────────────────────────────────────────────────────────
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d', { alpha: false });
-const video = document.getElementById('videoFeed');
-const statusEl = document.getElementById('cameraStatus');
-const scoreEl = document.getElementById('score');
-const livesEl = document.getElementById('lives');
-const comboEl = document.getElementById('combo');
+/* ───────────────────────── Canvas setup (DPI-correct = no blur) ───────────────────────── */
+const canvas=document.getElementById('gameCanvas');
+const ctx=canvas.getContext('2d',{alpha:false});
+const video=document.getElementById('videoFeed');
+const statusEl=document.getElementById('cameraStatus');
+const scoreEl=document.getElementById('score');
+const livesEl=document.getElementById('lives');
+const comboEl=document.getElementById('combo');
 
-let W = 1, H = 1;
-function resize() {
-  W = canvas.width = window.innerWidth;
-  H = canvas.height = window.innerHeight;
+let W=1,H=1,DPR=1;
+function resize(){
+  // Cap DPR at 2: gives a crisp image (this is what was causing the blur when
+  // mirrored to a big TV) without asking a mid-range phone to push 3x/4x pixels every frame.
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=window.innerWidth;H=window.innerHeight;
+  canvas.width=Math.round(W*DPR);
+  canvas.height=Math.round(H*DPR);
+  canvas.style.width=W+'px';
+  canvas.style.height=H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0); // all drawing below happens in CSS-pixel coordinates
+  ctx.imageSmoothingEnabled=true;
 }
 resize();
-window.addEventListener('resize', () => setTimeout(resize, 100));
+window.addEventListener('resize',()=>setTimeout(resize,150));
+window.addEventListener('orientationchange',()=>setTimeout(resize,300));
 
-let score=0, lives=3, gameRunning=false;
-let fruits=[], particles=[], slashTrail=[], floatingTexts=[];
-let screenShake=0, slowMode=0;
-let spawnTimer=0, spawnInterval=1800;
-let comboCount=0, comboTimestamp=0;
-let frameCount=0, lastTime=0;
+/* ───────────────────────── Game state ───────────────────────── */
+let score=0,lives=3,gameRunning=false;
+let fruits=[],particles=[],floatingTexts=[];
+let screenShake=0;
+let spawnTimer=0,spawnInterval=1500;
+let comboCount=0,comboTimestamp=0;
+let lastTime=0;
+let debugMode=false;
+let quality='high'; // 'high' | 'low' — affects model complexity + capture resolution
 
-// Tracking
-let h1x=-1, h1y=-1, h1lx=-1, h1ly=-1;
-let h2x=-1, h2y=-1, h2lx=-1, h2ly=-1;
-let h1MissFrames=0, h2MissFrames=0;
-const MAX_MISS_FRAMES = 12; // hold last known position briefly instead of instantly losing track
-let mirrorMode = true; // most phone selfie cameras need this; toggle if rear/mounted camera
-
-const FRUITS_LIST = [
+const FRUITS_LIST=[
   {emoji:'🍉',color:'#ff4466',r:44,pts:1},
   {emoji:'🍊',color:'#ff8800',r:38,pts:1},
   {emoji:'🍎',color:'#ee2200',r:38,pts:1},
@@ -199,240 +146,281 @@ const FRUITS_LIST = [
   {emoji:'💣',color:'#444444',r:36,isBomb:true},
 ];
 
-function spawnFruit() {
-  const t = FRUITS_LIST[Math.floor(Math.random() * FRUITS_LIST.length)];
-  const x = W * 0.15 + Math.random() * W * 0.70;
-  const sf = slowMode > 0 ? 0.45 : 1;
-  const vy = -Math.sqrt(2 * 0.28 * (H * 0.65 + Math.random() * H * 0.2)) * sf;
-  fruits.push({
-    x, y: H + 50, vx: (Math.random() - 0.5) * 3 * sf, vy,
-    r: t.r, type: t, rot: 0, rotSpd: (Math.random() - 0.5) * 0.08,
-    sliced: false, opacity: 1
-  });
+function spawnFruit(){
+  const t=FRUITS_LIST[Math.floor(Math.random()*FRUITS_LIST.length)];
+  const x=W*0.15+Math.random()*W*0.70;
+  const vy=-Math.sqrt(2*0.28*(H*0.65+Math.random()*H*0.2));
+  fruits.push({x,y:H+50,vx:(Math.random()-0.5)*3,vy,r:t.r,type:t,rot:0,rotSpd:(Math.random()-0.5)*0.08,sliced:false,opacity:1,splitAngle:Math.random()*Math.PI});
 }
 
-function sliceFruit(f) {
-  if (f.sliced) return;
-  f.sliced = true;
+function sliceFruit(f,hitX,hitY){
+  if(f.sliced)return;
+  f.sliced=true;
+  f.splitVx1=(Math.random()-0.5)*4-2; f.splitVy1=-3-Math.random()*2;
+  f.splitVx2=(Math.random()-0.5)*4+2; f.splitVy2=-2-Math.random()*2;
 
-  if (f.type.isBomb) {
-    lives = Math.max(0, lives - 1);
-    livesEl.textContent = lives <= 0 ? '💔' : '❤️'.repeat(lives);
-    screenShake = 12;
+  if(f.type.isBomb){
+    lives=Math.max(0,lives-1);
+    livesEl.textContent=lives<=0?'💔':'❤️'.repeat(lives);
+    screenShake=14;
     audio.playBomb();
-    if (lives === 0) endGame();
+    for(let i=0;i<20;i++)particles.push({x:f.x,y:f.y,vx:(Math.random()-0.5)*14,vy:(Math.random()-0.5)*14,color:'#ff6600',r:5+Math.random()*6,life:1});
+    if(lives===0)endGame();
     return;
   }
 
-  score += f.type.pts;
+  score+=f.type.pts;
   comboCount++;
-  comboTimestamp = performance.now();
+  comboTimestamp=performance.now();
+  if(f.type.special)audio.playChime();else audio.playSplat();
 
-  if (f.type.special) audio.playChime();
-  else audio.playSplat();
-
-  if (comboCount >= 3) {
-    comboEl.textContent = '🔥 ' + comboCount + 'x COMBO!';
-    comboEl.style.opacity = '1';
-    comboEl.style.transform = 'translate(-50%,-50%) scale(1.2)';
-    setTimeout(() => {
-      comboEl.style.opacity = '0';
-      comboEl.style.transform = 'translate(-50%,-50%) scale(1)';
-    }, 800);
+  if(comboCount>=3){
+    comboEl.textContent='🔥 '+comboCount+'x COMBO!';
+    comboEl.style.opacity='1';
+    comboEl.style.transform='translate(-50%,-50%) scale(1.2)';
+    setTimeout(()=>{comboEl.style.opacity='0';comboEl.style.transform='translate(-50%,-50%) scale(1)'},800);
   }
+  scoreEl.textContent='🍉 '+score;
+  for(let i=0;i<12;i++)particles.push({x:f.x,y:f.y,vx:(Math.random()-0.5)*10,vy:(Math.random()-0.5)*10,color:f.type.color,r:4+Math.random()*5,life:1});
+}
 
-  scoreEl.textContent = '🍉 ' + score;
-  for (let i = 0; i < 12; i++) {
-    particles.push({
-      x: f.x, y: f.y,
-      vx: (Math.random() - 0.5) * 10, vy: (Math.random() - 0.5) * 10,
-      color: f.type.color, r: 4 + Math.random() * 5, life: 1
-    });
+/* ───────────────────────── Hand / motion tracking ───────────────────────── */
+// Each hand: smoothed x/y, a short trail history for the blade effect, and a
+// miss-frame counter so a single bad detection frame doesn't kill tracking.
+function makeHand(){return{x:-1,y:-1,lx:-1,ly:-1,trail:[],missFrames:0}}
+const hand1=makeHand(), hand2=makeHand();
+const MAX_MISS_FRAMES=10;
+const TRAIL_LEN=10;
+let mirrorMode=true;
+
+function updateHandFromLandmark(hand,landmark){
+  const visible=landmark&&landmark.visibility>0.25;
+  if(visible){
+    const rawX=mirrorMode?(1-landmark.x):landmark.x;
+    const tx=rawX*W, ty=landmark.y*H;
+    hand.missFrames=0;
+    const alpha=0.5;
+    hand.x=hand.x<0?tx:hand.x*(1-alpha)+tx*alpha;
+    hand.y=hand.y<0?ty:hand.y*(1-alpha)+ty*alpha;
+    hand.trail.push({x:hand.x,y:hand.y,t:performance.now()});
+    if(hand.trail.length>TRAIL_LEN)hand.trail.shift();
+  }else{
+    hand.missFrames++;
+    if(hand.missFrames>MAX_MISS_FRAMES){hand.x=-1;hand.y=-1;hand.trail=[];}
   }
 }
 
-function checkSegment(hx, hy, lx, ly) {
-  if (hx < 0 || lx < 0) return;
-  const hitRadius = 80; // Large forgiving hitbox for kids
-
-  // Play motion whoosh audio on fast swings
-  const dist = Math.hypot(hx - lx, hy - ly);
-  if (dist > 60 && Math.random() < 0.2) audio.playWhoosh();
-
-  for (const f of fruits) {
-    if (f.sliced) continue;
-    // Segment distance formula
-    const l2 = (hx - lx) ** 2 + (hy - ly) ** 2;
-    let t = l2 === 0 ? 0 : ((f.x - lx) * (hx - lx) + (f.y - ly) * (hy - ly)) / l2;
-    t = Math.max(0, Math.min(1, t));
-    const d2 = (f.x - (lx + t * (hx - lx))) ** 2 + (f.y - (ly + t * (hy - ly))) ** 2;
-
-    if (d2 < (f.r + hitRadius) ** 2) sliceFruit(f);
+function checkSegment(hand){
+  const {x:hx,y:hy,lx,ly}=hand;
+  if(hx<0||lx<0)return;
+  const hitRadius=75; // generous, forgiving hitbox
+  const dist=Math.hypot(hx-lx,hy-ly);
+  if(dist>55&&Math.random()<0.25)audio.playWhoosh();
+  for(const f of fruits){
+    if(f.sliced)continue;
+    const l2=(hx-lx)**2+(hy-ly)**2;
+    let t=l2===0?0:((f.x-lx)*(hx-lx)+(f.y-ly)*(hy-ly))/l2;
+    t=Math.max(0,Math.min(1,t));
+    const d2=(f.x-(lx+t*(hx-lx)))**2+(f.y-(ly+t*(hy-ly)))**2;
+    if(d2<(f.r+hitRadius)**2)sliceFruit(f,hx,hy);
   }
 }
 
-// ─── Rendering Loop ─────────────────────────────────────────────────────────
-function gameLoop(ts) {
-  if (!gameRunning) return;
-  const dt = Math.min((ts - lastTime) / 16.67, 2.5);
-  lastTime = ts;
+/* ───────────────────────── Render loop ───────────────────────── */
+function drawTrail(hand,color){
+  if(hand.trail.length<2)return;
+  ctx.save();
+  const now=performance.now();
+  for(let i=1;i<hand.trail.length;i++){
+    const p0=hand.trail[i-1],p1=hand.trail[i];
+    const age=(now-p1.t)/260; // fades over ~260ms
+    const alpha=Math.max(0,1-age)*(i/hand.trail.length);
+    if(alpha<=0)continue;
+    ctx.strokeStyle=color;
+    ctx.globalAlpha=alpha*0.85;
+    ctx.lineWidth=(i/hand.trail.length)*14+2;
+    ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.moveTo(p0.x,p0.y);
+    ctx.lineTo(p1.x,p1.y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
 
-  ctx.fillStyle = '#050010';
-  ctx.fillRect(0, 0, W, H);
+function gameLoop(ts){
+  if(!gameRunning)return;
+  const dt=Math.min((ts-lastTime)/16.67,2.5);
+  lastTime=ts;
 
-  // Spawning
-  spawnTimer += 16.67 * dt;
-  if (spawnTimer >= spawnInterval) {
-    spawnTimer = 0;
+  ctx.save();
+  if(screenShake>0){
+    const sx=(Math.random()-0.5)*screenShake, sy=(Math.random()-0.5)*screenShake;
+    ctx.translate(sx,sy);
+    screenShake*=0.9;
+    if(screenShake<0.5)screenShake=0;
+  }
+  ctx.fillStyle='#050010';
+  ctx.fillRect(-20,-20,W+40,H+40); // over-fill to cover shake offset, prevents edge smear/"path" artifacts
+
+  spawnTimer+=16.67*dt;
+  if(spawnTimer>=spawnInterval){
+    spawnTimer=0;
     spawnFruit();
-    if (score > 10 && Math.random() < 0.3) spawnFruit();
+    if(score>10&&Math.random()<0.3)spawnFruit();
   }
 
-  // Update & Draw Fruits
-  for (const f of fruits) {
-    if (!f.sliced) {
-      f.x += f.vx * dt;
-      f.vy += 0.28 * dt;
-      f.y += f.vy * dt;
-      f.rot += f.rotSpd * dt;
-    } else {
-      f.opacity -= 0.05 * dt;
+  for(const f of fruits){
+    if(!f.sliced){
+      f.x+=f.vx*dt; f.vy+=0.28*dt; f.y+=f.vy*dt; f.rot+=f.rotSpd*dt;
+      if(f.opacity>0){
+        ctx.save();
+        ctx.globalAlpha=1;
+        ctx.translate(f.x,f.y);
+        ctx.rotate(f.rot);
+        ctx.font=(f.r*1.3)+'px sans-serif';
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(f.type.emoji,0,0);
+        ctx.restore();
+      }
+    }else{
+      // Sliced: draw the two "halves" flying apart and fading quickly (fixes ghosting/ "path" look)
+      f.opacity-=0.09*dt;
+      if(f.opacity>0&&!f.type.isBomb){
+        f.splitOffset=(f.splitOffset||0)+1*dt;
+        for(const [vx,vy,dir] of [[f.splitVx1,f.splitVy1,-1],[f.splitVx2,f.splitVy2,1]]){
+          ctx.save();
+          ctx.globalAlpha=Math.max(0,f.opacity);
+          const ox=f.x+vx*f.splitOffset*2, oy=f.y+vy*f.splitOffset*2+f.splitOffset*f.splitOffset*0.5;
+          ctx.translate(ox,oy);
+          ctx.rotate(f.rot+dir*f.splitOffset*0.15);
+          ctx.beginPath();
+          ctx.rect(dir*-f.r,-f.r,f.r,f.r*2);
+          ctx.clip();
+          ctx.font=(f.r*1.3)+'px sans-serif';
+          ctx.textAlign='center';ctx.textBaseline='middle';
+          ctx.fillText(f.type.emoji,0,0);
+          ctx.restore();
+        }
+      }
     }
-
-    if (f.opacity > 0) {
-      ctx.save();
-      ctx.globalAlpha = f.opacity;
-      ctx.translate(f.x, f.y);
-      ctx.rotate(f.rot);
-      ctx.font = (f.r * 1.3) + 'px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(f.type.emoji, 0, 0);
-      ctx.restore();
-    }
   }
-  fruits = fruits.filter(f => f.opacity > 0 && f.y < H + 100);
+  fruits=fruits.filter(f=>(f.opacity>0)&&f.y<H+100&&f.y>-200);
 
-  // Particles
-  for (const p of particles) {
-    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= 0.03 * dt;
-    ctx.fillStyle = p.color;
-    ctx.globalAlpha = Math.max(0, p.life);
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+  for(const p of particles){
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=0.15*dt;p.life-=0.035*dt;
+    ctx.globalAlpha=Math.max(0,p.life);
+    ctx.fillStyle=p.color;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
   }
-  particles = particles.filter(p => p.life > 0);
+  ctx.globalAlpha=1;
+  particles=particles.filter(p=>p.life>0);
 
-  // Check motion collisions
-  checkSegment(h1x, h1y, h1lx, h1ly);
-  checkSegment(h2x, h2y, h2lx, h2ly);
-  h1lx = h1x; h1ly = h1y; h2lx = h2x; h2ly = h2y;
+  checkSegment(hand1);
+  checkSegment(hand2);
+  hand1.lx=hand1.x; hand1.ly=hand1.y;
+  hand2.lx=hand2.x; hand2.ly=hand2.y;
 
-  // Kinect Xbox-Style Motion Cursor Glows
-  for (const [hx, hy] of [[h1x, h1y], [h2x, h2y]]) {
-    if (hx < 0) continue;
+  drawTrail(hand1,'#00ff66');
+  drawTrail(hand2,'#00d4ff');
+
+  for(const [hand,glow] of [[hand1,'#00ff66'],[hand2,'#00d4ff']]){
+    if(hand.x<0)continue;
     ctx.save();
-    ctx.shadowColor = '#00ff66'; ctx.shadowBlur = 20;
-    ctx.strokeStyle = '#00ff66'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(hx, hy, 25, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(hx, hy, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowColor=glow;ctx.shadowBlur=18;
+    ctx.strokeStyle=glow;ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(hand.x,hand.y,22,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='#ffffff';
+    ctx.beginPath();ctx.arc(hand.x,hand.y,7,0,Math.PI*2);ctx.fill();
     ctx.restore();
   }
 
+  if(debugMode){
+    ctx.save();
+    ctx.fillStyle='#0f0';ctx.font='14px monospace';
+    ctx.textAlign='left';
+    ctx.fillText('DPR:'+DPR.toFixed(2)+' canvas:'+canvas.width+'x'+canvas.height,10,H-70);
+    ctx.fillText('hand1 miss:'+hand1.missFrames+' hand2 miss:'+hand2.missFrames,10,H-50);
+    ctx.fillText('fruits:'+fruits.length+' particles:'+particles.length,10,H-30);
+    ctx.restore();
+  }
+
+  ctx.restore();
   requestAnimationFrame(gameLoop);
 }
 
-// ─── Game Control ────────────────────────────────────────────────────────────
-function startGame() {
+/* ───────────────────────── Game control ───────────────────────── */
+function startGame(){
   audio.init();
-  score = 0; lives = 3; fruits = []; particles = [];
-  scoreEl.textContent = '🍉 0';
-  livesEl.textContent = '❤️❤️❤️';
-  document.getElementById('overlay').style.display = 'none';
-  document.getElementById('gameOver').style.display = 'none';
-  gameRunning = true;
-  lastTime = performance.now();
+  score=0;lives=3;fruits=[];particles=[];
+  hand1.trail=[];hand2.trail=[];
+  scoreEl.textContent='🍉 0';
+  livesEl.textContent='❤️❤️❤️';
+  document.getElementById('overlay').style.display='none';
+  document.getElementById('gameOver').style.display='none';
+  gameRunning=true;
+  lastTime=performance.now();
   requestAnimationFrame(gameLoop);
 }
-
-function endGame() {
-  gameRunning = false;
-  document.getElementById('finalScore').textContent = 'Final Score: ' + score + ' 🍉';
-  document.getElementById('gameOver').style.display = 'flex';
+function endGame(){
+  gameRunning=false;
+  document.getElementById('finalScore').textContent='Final Score: '+score+' 🍉';
+  document.getElementById('gameOver').style.display='flex';
 }
+document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('restartBtn').addEventListener('click',startGame);
+document.getElementById('flipBtn').addEventListener('click',()=>{
+  mirrorMode=!mirrorMode;
+  document.getElementById('flipBtn').textContent='🔄 Mirror: '+(mirrorMode?'ON':'OFF');
+});
+document.getElementById('debugBtn').addEventListener('click',()=>{
+  debugMode=!debugMode;
+  document.getElementById('debugBtn').textContent='🩻 Debug: '+(debugMode?'ON':'OFF');
+});
+document.querySelectorAll('.smallBtn[data-q]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.smallBtn[data-q]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    quality=btn.dataset.q;
+  });
+});
 
-document.getElementById('startBtn').addEventListener('click', startGame);
-document.getElementById('restartBtn').addEventListener('click', startGame);
+/* ───────────────────────── Motion tracking init ───────────────────────── */
+const pose=new Pose({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/pose/'+f});
 
-// ─── Motion Tracking Initialization ─────────────────────────────────────────
-const pose = new Pose({ locateFile: f => 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f });
-// modelComplexity 1 = "full" model — noticeably better at picking up a small/distant
-// person in frame than complexity 0 ("lite"), at a modest CPU cost most phones handle fine.
-// Confidence thresholds are kept low-ish since a far-away body reads as lower-confidence
-// even when the detection is correct.
-pose.setOptions({ modelComplexity: 1, minDetectionConfidence: 0.3, minTrackingConfidence: 0.3, smoothLandmarks: true });
-
-function updateHand(landmark, isFirst) {
-  const alpha = 0.55; // smoothing factor — lower than before to reduce jitter from a distant, noisier signal
-  const visible = landmark && landmark.visibility > 0.25;
-
-  if (visible) {
-    const rawX = mirrorMode ? (1 - landmark.x) : landmark.x;
-    const targetX = rawX * W, targetY = landmark.y * H;
-    if (isFirst) {
-      h1MissFrames = 0;
-      h1x = h1x < 0 ? targetX : h1x * (1 - alpha) + targetX * alpha;
-      h1y = h1y < 0 ? targetY : h1y * (1 - alpha) + targetY * alpha;
-    } else {
-      h2MissFrames = 0;
-      h2x = h2x < 0 ? targetX : h2x * (1 - alpha) + targetX * alpha;
-      h2y = h2y < 0 ? targetY : h2y * (1 - alpha) + targetY * alpha;
-    }
-  } else {
-    // Don't instantly drop tracking on a single bad frame — at a distance the model
-    // flickers in and out of confidence. Hold the last known position briefly.
-    if (isFirst) {
-      h1MissFrames++;
-      if (h1MissFrames > MAX_MISS_FRAMES) { h1x = -1; h1y = -1; }
-    } else {
-      h2MissFrames++;
-      if (h2MissFrames > MAX_MISS_FRAMES) { h2x = -1; h2y = -1; }
-    }
+function applyPoseOptions(){
+  // High quality: better distance detection, costs more CPU.
+  // Low-end mode: keeps frame rate smooth on older phones (important since a laggy
+  // capture is a second, very common cause of the "blurry/smeary" look on a cast TV).
+  if(quality==='high'){
+    pose.setOptions({modelComplexity:1,minDetectionConfidence:0.3,minTrackingConfidence:0.3,smoothLandmarks:true});
+  }else{
+    pose.setOptions({modelComplexity:0,minDetectionConfidence:0.35,minTrackingConfidence:0.35,smoothLandmarks:true});
   }
 }
+applyPoseOptions();
 
-pose.onResults(results => {
-  if (!results.poseLandmarks) {
-    h1MissFrames++; h2MissFrames++;
-    if (h1MissFrames > MAX_MISS_FRAMES) { h1x = -1; h1y = -1; }
-    if (h2MissFrames > MAX_MISS_FRAMES) { h2x = -1; h2y = -1; }
-    statusEl.textContent = (h1x < 0 && h2x < 0) ? '🎮 Stand in front of camera' : '🟡 Reacquiring…';
+pose.onResults(results=>{
+  if(!results.poseLandmarks){
+    hand1.missFrames++; hand2.missFrames++;
+    if(hand1.missFrames>MAX_MISS_FRAMES){hand1.x=-1;hand1.y=-1;hand1.trail=[];}
+    if(hand2.missFrames>MAX_MISS_FRAMES){hand2.x=-1;hand2.y=-1;hand2.trail=[];}
+    statusEl.textContent=(hand1.x<0&&hand2.x<0)?'🎮 Stand in front of camera':'🟡 Reacquiring…';
     return;
   }
-  statusEl.textContent = '🟢 Kinect Motion Lock Active';
-  const lm = results.poseLandmarks;
-  const lw = lm[19] || lm[15];
-  const rw = lm[20] || lm[16];
-
-  updateHand(lw, true);
-  updateHand(rw, false);
+  statusEl.textContent='🟢 Motion Lock Active';
+  const lm=results.poseLandmarks;
+  updateHandFromLandmark(hand1, lm[19]||lm[15]);
+  updateHandFromLandmark(hand2, lm[20]||lm[16]);
 });
 
-// Request the highest resolution the device's camera can give us. A larger capture frame
-// preserves far more detail on a person standing several feet away, which is the single
-// biggest lever for fixing "works up close, fails from across the room."
-const camera = new Camera(video, {
-  onFrame: async () => { await pose.send({ image: video }); },
-  width: 1280, height: 720,
-  facingMode: mirrorMode ? 'user' : 'environment'
+const camWidth=1280, camHeight=720;
+const camera=new Camera(video,{
+  onFrame:async()=>{await pose.send({image:video})},
+  width:camWidth,height:camHeight,
+  facingMode:'user'
 });
-camera.start();
-
-document.getElementById('flipBtn').addEventListener('click', () => {
-  mirrorMode = !mirrorMode;
-  document.getElementById('flipBtn').textContent = '🔄 Mirror: ' + (mirrorMode ? 'ON' : 'OFF');
-  video.style.transform = mirrorMode ? 'scaleX(-1)' : 'scaleX(1)';
-});
+camera.start().catch(()=>{statusEl.textContent='⚠️ Camera failed to start — check permissions';});
 </script>
 </body>
 </html>
