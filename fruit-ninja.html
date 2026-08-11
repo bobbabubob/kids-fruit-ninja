@@ -312,9 +312,9 @@ function updateLives() {
 function checkHand(hx,hy,lx,ly) {
   if (hx<0||lx<0) return;
   const dx=hx-lx, dy=hy-ly;
-  if (dx*dx+dy*dy < 36) return; // min speed threshold (6px)
-  // larger hit radius in far mode since hand is smaller on screen
-  const hitR = farMode ? 55 : 30;
+  if (dx*dx+dy*dy < 16) return; // min movement of 4px
+  // Far mode: much bigger hit zone — hand is small on screen from TV distance
+  const hitR = farMode ? 80 : 28;
   for (const f of fruits) {
     if (f.sliced||f.missed) continue;
     if ((f.x-hx)**2+(f.y-hy)**2 < (f.r+hitR)**2) sliceFruit(f);
@@ -621,98 +621,105 @@ canvas.addEventListener('pointermove', e=>{
 canvas.addEventListener('pointerleave',()=>{ if (h1x>0&&h1x<W) { h1x=-1; h1y=-1; } });
 
 // ─── MediaPipe Hands ─────────────────────────────────────────────────────────
-let handsReady=false;
-
-// Distance mode — far mode uses lower confidence so small/distant hands are detected
-let farMode = false;
+let handsReady = false;
+// Start in far mode by default — better for TV casting distance
+let farMode = true;
 
 function applyHandSettings() {
   hands.setOptions({
     maxNumHands:            2,
-    modelComplexity:        1,
-    minDetectionConfidence: farMode ? 0.35 : 0.60,
-    minTrackingConfidence:  farMode ? 0.25 : 0.50,
+    modelComplexity:        1,   // always max accuracy
+    minDetectionConfidence: farMode ? 0.20 : 0.55,  // very low for far
+    minTrackingConfidence:  farMode ? 0.15 : 0.45,  // very low for far
   });
-  statusEl.textContent = farMode ? '📡 Far mode ON' : '📷 Near mode';
+  document.getElementById('videoFeed').classList.toggle('farmode', farMode);
+  statusEl.textContent = farMode ? '📡 Far mode (tap to switch)' : '📷 Near mode (tap to switch)';
 }
 
 const hands = new Hands({
-  locateFile: f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands/'+f
+  locateFile: f => 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/' + f
 });
 applyHandSettings();
 
-// Toggle button — tap camera preview to switch near/far
-document.getElementById('videoFeed').addEventListener('click', ()=>{
+// Toggle on tap
+document.getElementById('videoFeed').addEventListener('click', () => {
   farMode = !farMode;
   applyHandSettings();
-  document.getElementById('videoFeed').classList.toggle('farmode', farMode);
 });
 
-hands.onResults(results=>{
-  handsReady=true;
-  h1x=-1; h1y=-1;
-  h2x=-1; h2y=-1;
+hands.onResults(results => {
+  handsReady = true;
+  h1x = -1; h1y = -1;
+  h2x = -1; h2y = -1;
 
-  if (!results.multiHandLandmarks||results.multiHandLandmarks.length===0) {
-    statusEl.textContent = farMode ? '✋ Show hand (Far mode)' : '✋ Show your hand — or tap preview for Far mode';
+  if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
+    statusEl.textContent = farMode
+      ? '✋ Show your hand (Far mode on)'
+      : '✋ Show your hand — tap preview for Far mode';
     return;
   }
 
-  statusEl.textContent='✅ '+results.multiHandLandmarks.length+' hand(s)'+(farMode?' 📡':'');
+  statusEl.textContent = '✅ ' + results.multiHandLandmarks.length + ' hand(s)' + (farMode ? ' 📡' : '');
 
-  results.multiHandLandmarks.forEach((lm,i)=>{
-    // Use palm center (average of wrist+middle_mcp) — much more stable from distance
-    // than index finger tip which is tiny when far away
-    const wrist     = lm[0];
-    const middleMcp = lm[9];
-    const indexTip  = lm[8];
+  results.multiHandLandmarks.forEach((lm, i) => {
+    // When far away, wrist (lm[0]) is the most reliably detected landmark —
+    // it's a large stable joint. Use wrist as primary pointer.
+    // Blend wrist 70% + index tip 30% so slicing still works but detection is stable.
+    const wrist    = lm[0];
+    const indexTip = lm[8];
+    const midTip   = lm[12];
 
-    // Blend: 60% palm center + 40% index tip for good reach + stability
-    const blendX = (wrist.x+middleMcp.x)*0.3 + indexTip.x*0.4;
-    const blendY = (wrist.y+middleMcp.y)*0.3 + indexTip.y*0.4;
+    const blendX = wrist.x * 0.70 + (indexTip.x + midTip.x) * 0.15;
+    const blendY = wrist.y * 0.70 + (indexTip.y + midTip.y) * 0.15;
 
     // Mirror X for front camera
     const rawX = (1 - blendX) * W;
     const rawY = blendY * H;
 
-    // EMA smoothing — slightly looser in far mode for responsiveness
-    const ema = farMode ? 0.5 : 0.4;
-    if (i===0) {
-      h1x = h1x<0 ? rawX : ema*rawX+(1-ema)*h1x;
-      h1y = h1y<0 ? rawY : ema*rawY+(1-ema)*h1y;
+    // NO smoothing in far mode — raw coords are more responsive
+    // Light smoothing in near mode to reduce jitter
+    const ema = farMode ? 0.85 : 0.55;
+    if (i === 0) {
+      h1x = h1x < 0 ? rawX : ema * rawX + (1 - ema) * h1x;
+      h1y = h1y < 0 ? rawY : ema * rawY + (1 - ema) * h1y;
     } else {
-      h2x = h2x<0 ? rawX : ema*rawX+(1-ema)*h2x;
-      h2y = h2y<0 ? rawY : ema*rawY+(1-ema)*h2y;
+      h2x = h2x < 0 ? rawX : ema * rawX + (1 - ema) * h2x;
+      h2y = h2y < 0 ? rawY : ema * rawY + (1 - ema) * h2y;
     }
   });
 });
 
-// Error fallback UI
-hands.initialize().catch(()=>{
-  statusEl.textContent='⚠️ Hand model failed — use mouse/touch';
+hands.initialize().catch(() => {
+  statusEl.textContent = '⚠️ Hand model failed — use mouse/touch';
 });
 
 async function startCamera() {
-  // 640×480 is the sweet spot — higher res adds latency, lower res loses detail
-  const constraints=[
-    {facingMode:'user', width:{ideal:640}, height:{ideal:480}},
-    {facingMode:'user'},
+  // Try highest res first for far detection — more pixels = easier to find small hands
+  const constraints = [
+    { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+    { facingMode: 'user', width: { ideal: 640 },  height: { ideal: 480 } },
+    { facingMode: 'user' },
     {}
   ];
   for (const c of constraints) {
     try {
-      const stream=await navigator.mediaDevices.getUserMedia({video:c});
-      video.srcObject=stream;
-      statusEl.textContent='📷 Ready — tap preview for Far mode';
-      const cam=new Camera(video,{
-        onFrame: async()=>{ await hands.send({image:video}); },
-        width:640, height:480,
+      const stream = await navigator.mediaDevices.getUserMedia({ video: c });
+      video.srcObject = stream;
+      // Get actual track resolution
+      const track = stream.getVideoTracks()[0];
+      const settings = track.getSettings();
+      const camW = settings.width  || 640;
+      const camH = settings.height || 480;
+      statusEl.textContent = '📡 Camera ' + camW + 'x' + camH + ' — Far mode ON';
+      const cam = new Camera(video, {
+        onFrame: async () => { await hands.send({ image: video }); },
+        width: camW, height: camH,
       });
       cam.start();
       return;
-    } catch(e){ continue; }
+    } catch(e) { continue; }
   }
-  statusEl.textContent='❌ No camera — use mouse to slice';
+  statusEl.textContent = '❌ No camera — use mouse to slice';
 }
 
 startCamera();
